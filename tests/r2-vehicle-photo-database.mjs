@@ -53,6 +53,7 @@ try {
 
   await db.exec('reset role')
   await db.exec(await readFile(new URL(r2Migration, migrations), 'utf8'))
+  await db.exec(await readFile(new URL('202611290002_r2_document_storage.sql', migrations), 'utf8'))
   await db.query("update public.profiles set role='branch_manager',branch_id=$1 where id=$2", [branch, manager])
   await db.query("update public.profiles set role='branch_manager',branch_id=$1 where id=$2", [otherBranch, otherManager])
   await signIn(manager)
@@ -73,6 +74,7 @@ try {
 
   await db.exec('reset role; set role service_role')
   await db.query("update public.vehicle_documents set state='ready' where id=$1 and storage_provider='r2'", [photoId])
+  await db.query("update public.vehicle_documents set r2_copied=true where id=$1", [legacy])
   for (const account of [otherManager, trader, driver]) {
     await signIn(account)
     assert.deepEqual(await visible(), [])

@@ -1,3 +1,4 @@
+import { documentUrl } from '../lib/documentStorage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, Plus, ReceiptText, Search, UsersRound, WalletCards } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -96,9 +97,7 @@ export default function EmployeesPage({ language, profile, onBack }) {
     if (!popup) { setError(t('Allow pop-ups to view the file.', 'برای دیدن فایل، پنجرهٔ جدید را اجازه دهید.')); return }
     popup.opener = null
     try {
-      const {data,error:signError} = await supabase.storage.from('employee-files').createSignedUrl(file.storage_path, 120)
-      if (signError) throw signError
-      popup.location.replace(data.signedUrl)
+      popup.location.replace(await documentUrl('employee-files',file))
     } catch (failure) { popup.close(); setError(explain(failure, language)) }
   }
   async function toggleArchive() {

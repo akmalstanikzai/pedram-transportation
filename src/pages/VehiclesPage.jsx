@@ -12,6 +12,7 @@ import FleetInformation from '../components/FleetInformation'
 import CompactTable from '../components/CompactTable'
 import { RegistrationSection } from '../components/RegistrationFields'
 import { loadFleetPhotos, uploadFleetPhoto, uploadDriverDocument, uploadVehicleDocument, uploadOwnerIdentity } from '../lib/fleetPhotos'
+import DocumentMigration from '../components/DocumentMigration'
 import { vehicleWeightsFromRow, vehicleWeightsPayload } from '../lib/capacity'
 import VehicleUploads from '../components/VehicleUploads'
 import VehicleOwnerForm from '../components/VehicleOwnerForm'
@@ -107,6 +108,7 @@ export default function VehiclesPage({language,profile,onBack}){
   </div>
   <IconButton icon={RefreshCw} label={t('Refresh fleet','تازه‌سازی وسایط')} disabled={loading||busy} onClick={refresh}/>
  </header>
+ {president&&new URLSearchParams(window.location.hash.split('?')[1]).has('storage-migration')&&<DocumentMigration language={language}/>}
  {branchManager&&!profile.branch_id&&<p role="alert" className="registry-notice error">{t('Your login has no assigned branch. Ask the President to check the branch manager account.','حساب شما به شعبه وصل نیست. از رئیس بخواهید حساب مدیر شعبه را بررسی کند.')}</p>}
  {loadFailure&&<p role="alert" className="registry-notice error">{t('Fleet records could not load. Use Refresh fleet to try again.','ریکاردهای وسایط بارگیری نشد. برای کوشش دوباره، وسایط را تازه‌سازی کنید.')}</p>}
  <div className="fleet-tabs" role="tablist" aria-label={t('Fleet sections','بخش‌های وسایط')} onKeyDown={tabKey}>

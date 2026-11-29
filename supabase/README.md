@@ -104,3 +104,10 @@ See the [project README](../README.md) for current feature status, booking and f
 4. Publish the frontend after the migration and function are in place. In Fleet, add a test **Vehicle picture** and verify it opens in the vehicle details and in Documents. Confirm that `vehicle-photos/` appears in the R2 bucket and try the same flow on a phone. Check a vehicle with an existing Supabase photo and check branch access before rolling this out.
 
 The function verifies images up to 5 MB before writing to R2 and signs URLs for viewing. Uploads and document downloads pass through the function, so the bucket needs no browser CORS policy for this flow. New vehicle profile photos use R2. Existing photos and other Fleet files continue to use Supabase Storage.
+
+## Move the remaining documents to Cloudflare R2
+
+1. Apply [202611290002_r2_document_storage.sql](migrations/202611290002_r2_document_storage.sql) in the Pedram database after the vehicle photo migration.
+2. Deploy [document-storage](functions/document-storage/index.ts) as a new Supabase Edge Function. Keep JWT verification enabled. It uses the same four R2 secrets. Keep the existing fleet-vehicle-photo function deployed.
+3. Publish the updated frontend. Sign in as President and open `/#/vehicles?storage-migration=1`. Click **Copy documents** and keep the page open. The tool copies ready files in Fleet, Employees, Branches and Customs and compares each R2 copy with its original before switching the app to R2.
+4. Check the migration report for files that still need attention. Rerunning skips verified files. Then verify old and new files in each section, including a Fleet document and a branch manager's access to their own branch. The Supabase originals are kept as a recovery copy during the rollout.

@@ -1,3 +1,4 @@
+import { uploadDocument, documentUrls } from './documentStorage'
 import { supabase } from './supabase'
 import { rpc } from './operations'
 
@@ -33,9 +34,7 @@ export async function uploadFleetPhoto(kind, parentId, file) {
   if (!mime[ext] || !file.size || file.size > 5 * 1024 * 1024) throw new Error('INVALID_FILE')
   const id = crypto.randomUUID()
   const path = await rpc('reserve_fleet_document', { p_id: id, p_kind: kind, p_parent: parentId, p_type: 'profile_photo', p_name: file.name, p_mime: mime[ext], p_size: file.size, p_expires: null })
-  const { error } = await supabase.storage.from('fleet-documents').upload(path, file, { contentType: mime[ext], upsert: false })
-  if (error) throw error
-  await rpc('complete_fleet_document', { p_id: id })
+  await uploadDocument('fleet-documents', path, file)
 }
 
 export async function uploadDriverPassport(parentId, file) {
@@ -47,9 +46,7 @@ export async function uploadOwnerIdentity(parentId, file) {
   if (!passportMime[ext] || !file.size || file.size > 5 * 1024 * 1024) throw new Error('INVALID_FILE')
   const id = crypto.randomUUID()
   const path = await rpc('reserve_fleet_document', { p_id: id, p_kind: 'owner', p_parent: parentId, p_type: 'identity', p_name: file.name, p_mime: passportMime[ext], p_size: file.size, p_expires: null })
-  const { error } = await supabase.storage.from('fleet-documents').upload(path, file, { contentType: passportMime[ext], upsert: false })
-  if (error) throw error
-  await rpc('complete_fleet_document', { p_id: id })
+  await uploadDocument('fleet-documents', path, file)
 }
 
 export async function uploadDriverDocument(parentId, category, file) {
@@ -58,9 +55,7 @@ export async function uploadDriverDocument(parentId, category, file) {
   if (!passportMime[ext] || !file.size || file.size > 5 * 1024 * 1024) throw new Error('INVALID_FILE')
   const id = crypto.randomUUID()
   const path = await rpc('reserve_fleet_document', { p_id: id, p_kind: 'driver', p_parent: parentId, p_type: category, p_name: file.name, p_mime: passportMime[ext], p_size: file.size, p_expires: null })
-  const { error } = await supabase.storage.from('fleet-documents').upload(path, file, { contentType: passportMime[ext], upsert: false })
-  if (error) throw error
-  await rpc('complete_fleet_document', { p_id: id })
+  await uploadDocument('fleet-documents', path, file)
 }
 
 export async function uploadVehicleDocument(parentId, category, file) {
@@ -68,15 +63,13 @@ export async function uploadVehicleDocument(parentId, category, file) {
   if (!passportMime[ext] || !file.size || file.size > 5 * 1024 * 1024) throw new Error('INVALID_FILE')
   const id = crypto.randomUUID()
   const path = await rpc('reserve_fleet_document', { p_id: id, p_kind: 'vehicle', p_parent: parentId, p_type: category, p_name: file.name, p_mime: passportMime[ext], p_size: file.size, p_expires: null })
-  const { error } = await supabase.storage.from('fleet-documents').upload(path, file, { contentType: passportMime[ext], upsert: false })
-  if (error) throw error
-  await rpc('complete_fleet_document', { p_id: id })
+  await uploadDocument('fleet-documents', path, file)
 }
 
 export async function loadFleetPhotos() {
   const data = []
   for (let offset = 0; ; offset += 500) {
-    const { data: page, error } = await supabase.from('vehicle_documents').select('id,vehicle_id,owner_id,driver_id,storage_path,storage_provider').eq('document_type', 'profile_photo').eq('state', 'ready').order('created_at', { ascending: false }).order('id').range(offset, offset + 499)
+    const { data: page, error } = await supabase.from('vehicle_documents').select('id,vehicle_id,owner_id,driver_id,storage_path,storage_provider,r2_copied').eq('document_type', 'profile_photo').eq('state', 'ready').order('created_at', { ascending: false }).order('id').range(offset, offset + 499)
     if (error) throw error
     data.push(...page)
     if (page.length < 500) break
@@ -89,10 +82,10 @@ export async function loadFleetPhotos() {
   const legacy = [...latest].filter(([, row]) => row.storage_provider !== 'r2')
   const r2 = [...latest].filter(([, row]) => row.storage_provider === 'r2')
   const urls = {}
-  for (let offset = 0; offset < legacy.length; offset += 100) {
-    const batch = legacy.slice(offset, offset + 100)
-    const { data: signed } = await supabase.storage.from('fleet-documents').createSignedUrls(batch.map(([, row]) => row.storage_path), 3600)
-    if (signed) batch.forEach(([id], index) => { if (signed[index]?.signedUrl) urls[id] = signed[index].signedUrl })
+  const signedLegacy = await documentUrls('fleet-documents', legacy.map(([, row]) => row), 3600).catch(() => new Map())
+  for (const [id,row] of legacy) {
+    const url = signedLegacy.get(row.storage_path)
+    if (url) urls[id] = url
   }
   for (let offset = 0; offset < r2.length; offset += 100) {
     const batch = r2.slice(offset, offset + 100)

@@ -7,6 +7,7 @@ import { IconButton, Modal } from './RecordTools'
 import SolarHijriDateInput from './SolarHijriDateInput'
 import { formatSolarHijri } from '../lib/solarHijri'
 import { requestVehiclePhoto, uploadVehiclePhoto } from '../lib/fleetPhotos'
+import { documentAction, documentUrl, uploadDocument } from '../lib/documentStorage'
 
 const types={vehicle:[['profile_photo','Profile photo','عکس پروفایل'],['photos','Photos','عکس‌ها'],['permit','Road permit','جواز سیر'],['card','Card','کارت'],['booklet','Booklet','کتابچه'],['other','Other','سایر'],['international','International certificate','سرتفیکت بین المللی']],owner:[['profile_photo','Person Photo','عکس شخص'],['identity','Tazkira / CNIC','تذکره']],driver:[['profile_photo','Photo of Driver','عکس راننده'],['identity','Tazkira / CNIC','تذکره'],['passport','Passport','پاسپورت'],['licence','Licence','لایسنس'],['health','Health card','کارت صحت'],['other','Other Document','اسناد دیگر'],['contract','Contract','قرارداد']]}
 const mimes={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',heic:'image/heic',heif:'image/heif',tif:'image/tiff',tiff:'image/tiff'}
@@ -31,9 +32,7 @@ export default function DocumentsPanel({kind,parentId,language,archived=false,on
   const path=await rpc('reserve_fleet_document',{p_id:id,p_kind:kind,p_parent:parentId,p_type:type,p_name:file.name,p_mime:mime,p_size:file.size,p_expires:expiry})
   // If the upload committed but its response was lost, completion can recover it.
   try{await rpc('complete_fleet_document',{p_id:id});return}catch{/* A pending upload still needs its file. */}
-  const {error}=await supabase.storage.from('fleet-documents').upload(path,file,{contentType:mime,upsert:false})
-  if(error){try{await rpc('complete_fleet_document',{p_id:id});return}catch{throw error}}
-  await rpc('complete_fleet_document',{p_id:id})
+  await uploadDocument('fleet-documents',path,file)
  }
  async function send(){await act(async()=>{const batch=[...files];for(let i=0;i<batch.length;i++){const file=batch[i];try{const pending=rows.find(r=>r.state==='pending'&&r.file_name===file.name&&r.file_size===file.size&&r.document_type===category);await upload(file,pending)}catch(e){setFiles(batch.slice(i));await load();throw e}}setFiles([])})}
  async function open(row,download){await act(async()=>{
@@ -41,15 +40,14 @@ export default function DocumentsPanel({kind,parentId,language,archived=false,on
   const bucket=supabase.storage.from('fleet-documents')
   const a=document.createElement('a')
   if(download){
-   const {data,error}=isR2?{data:await requestVehiclePhoto({action:'download',id:row.id})}:await bucket.download(row.storage_path)
+   const {data,error}=isR2?{data:await requestVehiclePhoto({action:'download',id:row.id})}
+    :row.r2_copied?{data:await documentAction('download','fleet-documents',row.storage_path)}:await bucket.download(row.storage_path)
    if(error)throw error
    const url=URL.createObjectURL(data)
    a.href=url;a.download=row.file_name
    setTimeout(()=>URL.revokeObjectURL(url),30000)
   }else{
-   const {data,error}=isR2?{data:await requestVehiclePhoto({action:'sign',ids:[row.id]})}:await bucket.createSignedUrl(row.storage_path,120)
-   if(error)throw error
-   const url=isR2?data.urls[row.id]:data.signedUrl
+   const url=isR2?(await requestVehiclePhoto({action:'sign',ids:[row.id]})).urls[row.id]:await documentUrl('fleet-documents',row)
    if(!url)throw new Error('ACCESS_DENIED')
    a.href=url;a.target='_blank';a.rel='noopener noreferrer'
   }
@@ -58,6 +56,7 @@ export default function DocumentsPanel({kind,parentId,language,archived=false,on
  async function remove(row){
   if(row.storage_provider==='r2')return requestVehiclePhoto({action:'delete',id:row.id})
   await rpc('remove_fleet_document',{p_id:row.id,p_finish:false})
+  await documentAction('delete','fleet-documents',row.storage_path)
   const {error}=await supabase.storage.from('fleet-documents').remove([row.storage_path])
   if(error)throw error
   await rpc('remove_fleet_document',{p_id:row.id,p_finish:true})

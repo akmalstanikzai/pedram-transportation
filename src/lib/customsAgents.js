@@ -1,3 +1,4 @@
+import { uploadDocument, documentUrl } from './documentStorage'
 import {supabase} from './supabase'
 import {rpc} from './operations'
 import {customsFileMime} from './customsAgentForm'
@@ -16,12 +17,8 @@ export const saveCustomsAgent = (id,payload,updatedAt) => rpc('save_customs_agen
 export async function uploadCustomsAgentFile(agentId,type,file,id) {
   const mime=customsFileMime[file.name.split('.').pop().toLowerCase()]
   const path=await rpc('reserve_customs_agent_file',{p_id:id,p_agent:agentId,p_type:type,p_name:file.name,p_mime:mime,p_size:file.size})
-  const {error}=await supabase.storage.from('customs-agent-files').upload(path,file,{contentType:mime,upsert:false})
-  if (error && String(error.statusCode)!=='409') throw error
-  await rpc('complete_customs_agent_file',{p_id:id})
+  await uploadDocument('customs-agent-files', path, file)
 }
 export async function customsAgentFileUrl(file) {
-  const {data,error}=await supabase.storage.from('customs-agent-files').createSignedUrl(file.storage_path,120)
-  if (error) throw error
-  return data.signedUrl
+  return documentUrl('customs-agent-files',file)
 }
