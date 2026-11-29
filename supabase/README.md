@@ -96,3 +96,11 @@ Profile reads follow database policies: users can read their own profile, and th
 The current cashbook requires both `202611010001_branch_cashbooks.sql` and `202611010002_simplify_cashbook.sql`, in that order. The second migration replaces the transfer/setup API with simple Money In / آمد and Money Out / رفت recording for admin and branch accounts. Existing records are preserved. No cash/bank setup is required in the current UI.
 
 See the [project README](../README.md) for current feature status, booking and fleet workflows, and local development; see [cashbook notes](CASHBOOK.md) for ledger behavior.
+## Cloudflare R2 for vehicle photos
+
+1. Keep `pedram-files` private. In **Edge Functions → Secrets**, set `R2_BUCKET_NAME`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. Use the S3 endpoint from the R2 bucket settings, including its jurisdiction if applicable. Scope the key to this bucket.
+2. Apply [`202611290001_r2_vehicle_photos.sql`](migrations/202611290001_r2_vehicle_photos.sql) after the existing migrations.
+3. Deploy `fleet-vehicle-photo` with `supabase functions deploy fleet-vehicle-photo --project-ref YOUR_PROJECT_REF --use-api`. For Dashboard deployment, create an Edge Function called `fleet-vehicle-photo` and paste the complete [`index.ts`](functions/fleet-vehicle-photo/index.ts). The function validates the caller's Supabase session and Fleet permissions.
+4. Publish the frontend after the migration and function are in place. In Fleet, add a test **Vehicle picture** and verify it opens in the vehicle details and in Documents. Confirm that `vehicle-photos/` appears in the R2 bucket and try the same flow on a phone. Check a vehicle with an existing Supabase photo and check branch access before rolling this out.
+
+The function verifies images up to 5 MB before writing to R2 and signs URLs for viewing. Uploads and document downloads pass through the function, so the bucket needs no browser CORS policy for this flow. New vehicle profile photos use R2. Existing photos and other Fleet files continue to use Supabase Storage.

@@ -2,6 +2,9 @@ import { supabase } from './supabase'
 export const bookingColumns='id,booking_number,trader_id,vehicle_id,driver_id,service_type,origin,destination,goods,quantity,quantity_unit,quantity_amount,departure_date,created_by,created_at,booking_date,trader_first_name,trader_last_name,trader_address,trader_phone,sender_is_trader,sender_name,sender_phone,sender_address,receiver_is_trader,receiver_name,receiver_phone,receiver_address,weight_tons,volume_m3,branch_id,status,arrival_date,updated_at,archived_at,deleted_at,driver_accepted_at,driver_delivered_at,handoff_location,handoff_date,onward_vehicle_id,onward_driver_id,handoff_confirmed_at,onward_driver_accepted_at,onward_driver_delivered_at'
 export async function rpc(name,args){const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data}
 const messages={
+ VEHICLE_PHOTO_CONFIGURATION:['Vehicle photo storage needs setup. Ask the system administrator.','ذخیرهٔ عکس موتر نیاز به تنظیم دارد. با مسئول سیستم تماس بگیرید.'],
+ VEHICLE_PHOTO_STORAGE:['Could not reach vehicle photo storage. Try again.','دسترسی به محل ذخیرهٔ عکس موتر ممکن نشد. دوباره کوشش کنید.'],
+ VEHICLE_PHOTO_INCOMPLETE:['The photo upload is incomplete. Retry with the same file.','آپلود عکس تکمیل نشده است. با همان فایل دوباره کوشش کنید.'],
  BORDER_REQUIRED:['Enter the border handover location.','محل تحویل در مرز را وارد کنید.'],
  DOMESTIC_FREIGHT_REQUIRED:['Enter vehicle freight for this domestic booking.','کرایه موتر را برای این بار نامه داخلی وارد کنید.'],
  INVALID_MANAGED_CHARGES:['Check the booking expense details, amounts and currencies.','تفصیلات، مبالغ و واحد پول مصارف را بررسی کنید.'],
