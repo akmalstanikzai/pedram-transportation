@@ -122,12 +122,17 @@ Deno.serve(async request => {
       }
     }
 
-    if (input.action === 'copy') {
+    if (input.action === 'copy' || input.action === 'audit') {
       const { data: president, error: roleError } = await caller.rpc('is_president_user')
       if (roleError || !president) return reply({ error: 'ACCESS_DENIED' }, 403)
-      const query = caller.from(table).select('storage_path,mime_type')
-        .eq('state', 'ready').eq('r2_copied', false).order('storage_path').limit(1)
-      if (bucket === 'fleet-documents') query.eq('storage_provider', 'supabase')
+      const audit = input.action === 'audit'
+      const columns = 'storage_path,mime_type,file_size,r2_copied'
+      const query = caller.from(table).select(bucket === 'fleet-documents' ? columns + ',storage_provider' : columns)
+        .eq('state', 'ready').order('storage_path').limit(1)
+      if (!audit) {
+        query.eq('r2_copied', false)
+        if (bucket === 'fleet-documents') query.eq('storage_provider', 'supabase')
+      }
       if (input.after != null) {
         if (!validPath(input.after)) return reply({ error: 'INVALID_FILE' }, 400)
         query.gt('storage_path', input.after)
@@ -135,6 +140,19 @@ Deno.serve(async request => {
       const { data: row, error } = await query.maybeSingle()
       if (error) throw error
       if (!row) return reply({ done: true })
+      if (audit) {
+        const vehiclePhoto = 'storage_provider' in row && row.storage_provider === 'r2'
+        if (!vehiclePhoto && !row.r2_copied) {
+          return reply({ next: row.storage_path, copied: false, error: 'SUPABASE_ONLY' })
+        }
+        const object = vehiclePhoto ? store.url(row.storage_path) : target(row.storage_path)
+        const response = await store.aws.fetch(object, { method: 'HEAD' })
+        const error = response.status === 404 ? 'R2_FILE_MISSING'
+          : !response.ok ? 'R2_CHECK_FAILED'
+          : row.file_size != null && response.headers.get('Content-Length') !== String(row.file_size) ? 'SIZE_MISMATCH'
+          : null
+        return reply({ next: row.storage_path, copied: !error, error })
+      }
       const { data: file, error: downloadError } = await caller.storage.from(bucket).download(row.storage_path)
       if (downloadError) return reply({ next: row.storage_path, copied: false, error: 'SOURCE_UNAVAILABLE' })
       try {

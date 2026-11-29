@@ -54,11 +54,15 @@ try {
   await db.exec('reset role')
   await db.exec(await readFile(new URL(r2Migration, migrations), 'utf8'))
   await db.exec(await readFile(new URL('202611290002_r2_document_storage.sql', migrations), 'utf8'))
+  await db.exec(await readFile(new URL('202611290003_require_r2_document_uploads.sql', migrations), 'utf8'))
   await db.query("update public.profiles set role='branch_manager',branch_id=$1 where id=$2", [branch, manager])
   await db.query("update public.profiles set role='branch_manager',branch_id=$1 where id=$2", [otherBranch, otherManager])
   await signIn(manager)
   const visible = async () => (await db.query('select id,storage_provider,state from public.vehicle_documents order by storage_provider')).rows
   assert.deepEqual(await visible(), [{ id: legacy, storage_provider: 'supabase', state: 'ready' }])
+  const blocked = await call('reserve_fleet_document', [uid(), 'vehicle', vehicle, 'profile_photo', 'blocked.png', 'image/png', 68, null])
+  await assert.rejects(db.query("insert into storage.objects(bucket_id,name) values('fleet-documents',$1)", [blocked]), /row-level security/)
+  await call('remove_fleet_document', [blocked.split('/').at(-1).split('.')[0], true])
   const photoId = uid()
   const path = `vehicle-photos/${vehicle}/${photoId}`
   const reserve = (target, id, size = 68) => call('reserve_r2_vehicle_photo', [id, target, 'vehicle.png', 'image/png', size, null])

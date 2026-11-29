@@ -21,8 +21,8 @@ export async function documentAction(action, bucket, path) {
   return invoke('document-storage', { body: { action, bucket, path } })
 }
 
-export async function copyNextDocument(bucket, after) {
-  return invoke('document-storage', { body: { action: 'copy', bucket, after } })
+export async function processNextDocument(action, bucket, after) {
+  return invoke('document-storage', { body: { action, bucket, after } })
 }
 
 export async function documentUrls(bucket, rows, seconds = 120) {
