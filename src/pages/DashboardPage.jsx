@@ -6,7 +6,6 @@ import {
   ClipboardList,
   BookOpen,
   ChartNoAxesCombined,
-  Receipt,
   ShieldAlert,
   Stamp,
   Truck,
@@ -41,7 +40,6 @@ import './RolePortals.css'
 const moduleDefinitions = [
   { id: 'company', icon: ChartNoAxesCombined, titleKey: 'company', color: 'blue' },
   { id: 'cashbook', icon: BookOpen, titleKey: 'cashbook', color: 'green', art: 0 },
-  { id: 'expenses', icon: Receipt, titleKey: 'expenses', color: 'cyan' },
   { id: 'branches', icon: Building2, titleKey: 'branches', pageKey: 'branchesPage', color: 'blue', art: 1 },
   { id: 'vehicles', icon: Truck, titleKey: 'vehicles', pageKey: 'vehiclesPage', color: 'green', art: 2 },
   { id: 'bookings', icon: ClipboardList, titleKey: 'bookings', pageKey: 'bookingsPage', color: 'red', art: 3 },
@@ -51,12 +49,12 @@ const moduleDefinitions = [
   { id: 'availability', icon: CalendarDays, titleKey: 'availability', color: 'blue', art: 7 },
 ]
 
-const registryModules = ['vehicles', 'bookings', 'customs', 'cashbook', 'traders', 'employees', 'availability', 'company', 'expenses']
+const registryModules = ['vehicles', 'bookings', 'customs', 'cashbook', 'traders', 'employees', 'availability', 'company']
 const compactModuleClasses = { cashbook: 'cashbook-module', vehicles: 'fleet-module', branches: 'branches-module', bookings: 'bookings-module', customs: 'customs-module', traders: 'traders-module', employees: 'employees-module', availability: 'availability-module' }
 
 function getModuleFromHash() {
   const [raw, query] = window.location.hash.replace('#/', '').split('?')
-  const id = raw === 'trader-accounts' ? 'traders' : raw
+  const id = raw === 'trader-accounts' ? 'traders' : raw === 'expenses' ? 'company' : raw
   const module = moduleDefinitions.find(module => module.id === id)
   if (!module) return null
   const attention = new URLSearchParams(query).get('attention')
@@ -69,7 +67,7 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
   const displayName = profile?.full_name || session?.user?.email?.split('@')[0] || 'User'
   const [requestedModule, setActiveModule] = useState(getModuleFromHash)
   const activeModule = requestedModule && canAccessModule(role, requestedModule.id) ? requestedModule : null
-  const companyModule = ['company','expenses'].includes(activeModule?.id)
+  const companyModule = activeModule?.id === 'company'
   const compactModuleClass = companyModule ? 'company-module' : compactModuleClasses[activeModule?.id]
   const ActiveModuleIcon = activeModule?.icon
   const managementHome = !activeModule && ['president', 'branch_manager'].includes(role)
@@ -107,8 +105,12 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
   }
 
   function closeModule() {
-    const backTo = recordReturnRoute(recordQuery().get('return'))
-    if (backTo && canAccessModule(role, backTo.slice(2).split('?')[0])) {
+    const query = recordQuery()
+    const backTo = recordReturnRoute(query.get('return')) ||
+      (activeModule?.id==='company' && (query.has('view') || query.has('bills') || window.location.hash.split('?')[0]==='#/expenses')
+        ? recordLink('company') : null)
+    const backModule = backTo?.slice(2).split('?')[0]
+    if (backTo && canAccessModule(role, backModule==='expenses' ? 'company' : backModule)) {
       if (window.history.state?.recordBackTo===backTo) window.history.back()
       else {
         window.history.replaceState(null,'',backTo)
@@ -141,7 +143,7 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
               <div className={`module-icon ${activeModule.color}`}><ActiveModuleIcon size={38} strokeWidth={1.8} /></div>
               <div><span className="section-label">{text.managementModule}</span><h1>{text[activeModule.titleKey]}</h1><p>{text[activeModule.pageKey]}</p></div>
             </div>}
-            {companyModule ? <CompanyPages key={activeModule.id} kind={activeModule.id} language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'customs' ? <CustomsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'availability' ? <AvailabilityPage language={language} onBack={closeModule} /> : activeModule.id === 'employees' ? <EmployeesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'traders' ? <TradersPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'cashbook' ? <CashbookPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'branches' ? <BranchesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'vehicles' ? <VehiclesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'bookings' ? <BookingsPage language={language} profile={profile} onBack={closeModule} attention={activeModule.attention} onClearAttention={clearBookingAttention} /> : <div className="empty-state">
+            {companyModule ? <CompanyPages key={activeModule.id} language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'customs' ? <CustomsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'availability' ? <AvailabilityPage language={language} onBack={closeModule} /> : activeModule.id === 'employees' ? <EmployeesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'traders' ? <TradersPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'cashbook' ? <CashbookPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'branches' ? <BranchesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'vehicles' ? <VehiclesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'bookings' ? <BookingsPage language={language} profile={profile} onBack={closeModule} attention={activeModule.attention} onClearAttention={clearBookingAttention} /> : <div className="empty-state">
               <div className="empty-state-mark"><Icon name="layers" size={27} /></div>
               <h2>{text.readyTitle}</h2>
               <p>{text.readyText}</p>

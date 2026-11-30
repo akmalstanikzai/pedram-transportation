@@ -5,7 +5,7 @@ export const roleLabels = {
   trader: 'Trader',
 }
 
-export const branchModuleIds = Object.freeze(['cashbook','company','expenses','vehicles','bookings','availability'])
+export const branchModuleIds = Object.freeze(['cashbook','company','vehicles','bookings','availability'])
 const presidentModuleIds = Object.freeze([...branchModuleIds,'branches','customs','traders','employees'])
 
 // Use the same explicit permissions for navigation and page rendering.

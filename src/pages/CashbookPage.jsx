@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, BadgeDollarSign, BriefcaseBusiness, HandCoins, Landmark, Pencil, Printer, RefreshCw, RotateCcw, Stamp, Truck, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { allRows, cents, currencies, kabulToday, simpleLedger, ledgerPeriod, payees, payeeTitleDari } from '../lib/cashbook'
+import { allRows, cents, currencies, kabulToday, simpleLedger, ledgerPeriod, officeExpenseCategories, payeeTitleDari } from '../lib/cashbook'
 import { rpc } from '../lib/operations'
 import { bookingDue } from '../lib/bookingFinance'
 import { IconButton, Modal } from '../components/RecordTools'
@@ -15,7 +15,7 @@ import { formatSolarHijri, solarHijriToday, solarHijriToISODate } from '../lib/s
 import { recordQuery, withRecordReturn } from '../lib/recordRoutes'
 import './CashbookPage.css'
 
-const emptyPayee = {payee_type:'',payee_name:''}
+const emptyPayee = {office_category:''}
 const emptyLinks = {
   trader_id:'',booking_id:'',employee_id:'',driver_id:'',loan:false,loan_due_date:'',loan_repayment_entry_id:'',...emptyPayee,
 }
@@ -172,7 +172,7 @@ export default function CashbookPage({ language, profile, onBack }) {
   ]
   const links = [
     ...(president ? roleLinks : []),
-    {id:'payee', icon:UserRound, label:t('Payee',payeeTitleDari), value:form.payee_type},
+    {id:'payee', icon:UserRound, label:t('Office',payeeTitleDari), value:form.office_category},
   ]
   function description(row) {
     if (row.opening) return t('Earlier balance','موجودی قبلی')
@@ -277,10 +277,9 @@ export default function CashbookPage({ language, profile, onBack }) {
     e.preventDefault();if(busy)return
     const direction=e.nativeEvent.submitter?.value
     if(!['in','out'].includes(direction)||uncertain&&direction!==retryDirection)return
-    if(form.payee_type && direction!=='out')return
-    if(form.payee_type==='miscellaneous' && !form.payee_name.trim()){
-      setLinkPanel('payee')
-      setError(t('Enter the payee name.','نام شخص را وارد کنید.'))
+    if(form.office_category && direction!=='out')return
+    if(linkPanel==='payee' && !form.office_category){
+      setError(t('Choose an expense category.','نوع مصرف را انتخاب کنید.'))
       return
     }
     if(driverCommission && (direction!=='in' || !driverCommissionOptions.some(row=>row.id===form.booking_id))){
@@ -290,12 +289,15 @@ export default function CashbookPage({ language, profile, onBack }) {
     if(form.loan_repayment_entry_id&&direction!=='in'){setError(t('Record a loan repayment as Money In.','بازپرداخت قرض را به‌عنوان پول آمد ثبت کنید.'));return}
     setBusy(true);setError('')
     try{
-      const {error:failure}=await (form.payee_type
-        ? supabase.rpc('save_paid_office_expense',{
-            p_request:request,p_branch:scope==='admin'?null:scope,p_category:'other',p_currency:currency,
-            p_amount:form.amount,p_date:form.date,p_description:form.description.trim(),
-            p_payee_type:form.payee_type,p_payee_name:form.payee_name.trim()||null,
-          })
+      const officeArgs = {
+        p_request:request,p_branch:scope==='admin'?null:scope,p_currency:currency,
+        p_amount:form.amount,p_date:form.date,p_description:form.description.trim(),
+        p_payee_type:'office',
+      }
+      const {error:failure}=await (form.office_category
+        ? form.office_category==='miscellaneous'
+          ? supabase.rpc('save_custom_office_expense',{...officeArgs,p_custom_category:'متفرقه'})
+          : supabase.rpc('save_paid_office_expense',{...officeArgs,p_category:form.office_category})
         : driverCommission
         ? supabase.rpc('receive_driver_booking_commission',{p_request:request,p_booking:form.booking_id,p_driver:form.driver_id,p_amount:form.amount,p_date:form.date,p_description:form.description.trim()})
         : supabase.rpc('cashbook_simple_post',{p_request:request,p_data:{branch_id:scope==='admin'?null:scope,currency,direction,amount:form.amount,date:form.date,description:form.description.trim(),trader_id:form.trader_id||null,booking_id:form.booking_id||null,employee_id:direction==='out'?form.employee_id||null:null,driver_id:direction==='out'?form.driver_id||null:null,loan_due_date:direction==='out'&&form.loan?form.loan_due_date:null,loan_repayment_entry_id:direction==='in'?form.loan_repayment_entry_id||null:null}}))
@@ -405,7 +407,7 @@ export default function CashbookPage({ language, profile, onBack }) {
             <input required placeholder={t('Name or reason','نام شخص یا دلیل')} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/>
           </label>
           {president&&<label className="cashbook-loan-toggle">
-            <input type="checkbox" checked={form.loan} disabled={!!form.loan_repayment_entry_id||driverCommission||!!form.payee_type} onChange={e=>{
+            <input type="checkbox" checked={form.loan} disabled={!!form.loan_repayment_entry_id||driverCommission||!!form.office_category} onChange={e=>{
               const loan=e.target.checked
               setForm(previous=>({...previous,loan,loan_due_date:loan?previous.loan_due_date:''}))
               if(loan)setLinkPanel(form.driver_id?'driver':'employee')
@@ -440,19 +442,15 @@ export default function CashbookPage({ language, profile, onBack }) {
           {linkPanel&&(president||linkPanel==='payee')&&<div id="cashbook-link-panel" className="cashbook-link-panel">
             {linkPanel==='payee'&&<div className="cashbook-trader-fields cashbook-payee-fields">
               <label className="cashbook-field">
-                <span>{t('Payee',payeeTitleDari)}</span>
-                <select value={form.payee_type} onChange={e=>{
-                  const type=e.target.value
-                  setForm(previous=>({...previous,...(type ? emptyLinks : emptyPayee),payee_type:type}))
+                <span>{t('Expense category','نوع مصرف')}</span>
+                <select required value={form.office_category} onChange={e=>{
+                  const category=e.target.value
+                  setForm(previous=>({...previous,...(category ? emptyLinks : emptyPayee),office_category:category}))
                 }}>
-                  <option value="">—</option>
-                  {Object.entries(payees).map(([id,label])=><option key={id} value={id}>{t(...label)}</option>)}
+                  <option value="">{t('Select a category','نوع مصرف را انتخاب کنید')}</option>
+                  {Object.entries(officeExpenseCategories).map(([id,label])=><option key={id} value={id}>{t(...label)}</option>)}
                 </select>
               </label>
-              {form.payee_type==='miscellaneous'&&<label className="cashbook-field">
-                <span>{t('Payee name','نام شخص')} *</span>
-                <input required maxLength={100} value={form.payee_name} onChange={e=>setForm({...form,payee_name:e.target.value})}/>
-              </label>}
             </div>}
             {linkPanel==='employee'&&<label className="cashbook-field">
               <span>{t('Employee','کارمند')}</span>
@@ -510,7 +508,7 @@ export default function CashbookPage({ language, profile, onBack }) {
       </fieldset>
       <div className="simple-cashbook-buttons">
         <button type="submit" value="in" className="cashbook-in"
-          disabled={loading||!loaded||busy||!!form.payee_type||!!form.employee_id||(!!form.driver_id&&!driverCommission)||form.loan||uncertain&&retryDirection!=='in'||(!president&&!profile?.branch_id)}>
+          disabled={loading||!loaded||busy||!!form.office_category||!!form.employee_id||(!!form.driver_id&&!driverCommission)||form.loan||uncertain&&retryDirection!=='in'||(!president&&!profile?.branch_id)}>
           <ArrowDownLeft size={17} aria-hidden="true"/>{busy&&retryDirection==='in'?t('Saving…','در حال ثبت…'):uncertain&&retryDirection==='in'?t('Retry Money In','کوشش مجدد آمد'):t('Save Money In','ثبت پول آمد')}
         </button>
         <button type="submit" value="out" className="cashbook-out"
