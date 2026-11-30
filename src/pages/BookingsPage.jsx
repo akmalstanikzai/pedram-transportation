@@ -5,7 +5,7 @@ import { allRows, currencies, kabulToday } from '../lib/cashbook'
 import { attentionForBooking, bookingAttention, driverReportForCurrentLeg } from '../lib/bookingAttention'
 import { recordQuery, withRecordReturn } from '../lib/recordRoutes'
 import { printRecord } from '../lib/recordExports'
-import { bookingDue, bookingTotal, bookingTypeLabels, hasSeparateTripDates } from '../lib/bookingFinance'
+import { bookingDue, bookingTotal, bookingTypeLabels, bookingUnits, hasSeparateTripDates } from '../lib/bookingFinance'
 import { bookingColumns, rpc, explain } from '../lib/operations'
 import { fleetDirectoryRows } from '../lib/fleetDirectory'
 import { ConfirmArchive, IconButton, Modal, RecordTools } from '../components/RecordTools'
@@ -21,7 +21,7 @@ import './BookingsPage.css'
 import { formatSolarHijri, kabulISODate, todayISO } from '../lib/solarHijri'
 
 const blank = { booking_date: '', departure_date: '', arrival_date: '', handoff_location: '', handoff_date: '', onward_vehicle_id: '', onward_driver_id: '',
-  branch_id:'', trader_id: '', trader_first_name: '', trader_last_name: '', trader_phone: '', trader_address: '', sender_is_trader: false, sender_name: '', sender_phone: '', sender_address: '', receiver_is_trader:false, receiver_name: '', receiver_phone: '', receiver_address: '', goods: '', quantity_unit:'tons', quantity_amount:'', origin: '', destination: '', vehicle_id: '', driver_id: '', service_type: 'arrangement',commission_amount:'',commission_currency:'AFN',freight_amount:'',carrier_cost:'',other_expenses:[],received_now:'' }
+  branch_id:'', trader_id: '', trader_first_name: '', trader_last_name: '', trader_phone: '', trader_address: '', sender_is_trader: false, sender_name: '', sender_phone: '', sender_address: '', receiver_is_trader:false, receiver_name: '', receiver_phone: '', receiver_address: '', goods: '', quantity_unit:'tons', quantity_amount:'', origin: '', destination: '', vehicle_id: '', driver_id: '', service_type: 'arrangement',commission_amount:'',arrangement_fare:'',commission_currency:'AFN',freight_amount:'',carrier_cost:'',other_expenses:[],received_now:'' }
 const selection = `${bookingColumns}, traders(full_name,phone), vehicles!bookings_vehicle_id_fkey(plate_number), drivers!bookings_driver_id_fkey(full_name), onward_vehicle:vehicles!bookings_onward_vehicle_id_fkey(plate_number), onward_driver:drivers!bookings_onward_driver_id_fkey(full_name)`
 const today = todayISO
 const blankBorder = { border_location:'',foreign_plate:'',foreign_driver:'',foreign_mobile:'',afghan_waybill:'' }
@@ -151,7 +151,8 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
       ]})
       sections.push(...managedStatementSections({...details,domestic},language).filter(section=>section.rows.length))
     } else if (row.commission_currency) {
-      const charges = [[t('Commission','کمیسیون'),amount(row.commission_amount)]]
+      const charges = [[t('Commission','کمیشن'),amount(row.commission_amount)]]
+      if(row.service_type==='arrangement'&&row.arrangement_fare!=null) charges.push([t('Fare','کرایه'),amount(row.arrangement_fare)])
       if (row.commission_driver_id) charges.push([t('Commission payer','پرداخت‌کنندهٔ کمیسیون'),driver?.full_name || t('Driver','راننده')])
       if (managed) charges.push(
         [t('Freight','کرایه بار'),amount(row.freight_amount)],
@@ -255,9 +256,9 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   const onwardDrivers = withHandoff ? availableDriversFor(arrivalDate, form.driver_id) : []
   const sender = form.sender_is_trader ? { sender_name: `${form.trader_first_name} ${form.trader_last_name}`.trim(), sender_phone: form.trader_phone, sender_address: form.trader_address } : { sender_name: form.sender_name, sender_phone: form.sender_phone, sender_address: form.sender_address }
   const receiver = form.receiver_is_trader ? { receiver_name: `${form.trader_first_name} ${form.trader_last_name}`.trim(), receiver_phone: form.trader_phone, receiver_address: form.trader_address } : { receiver_name: form.receiver_name, receiver_phone: form.receiver_phone, receiver_address: form.receiver_address }
-  const quantityText = row => row.quantity_amount ? `${row.quantity_amount} ${{tons:'ټن',pieces:'عدد',m3:'متر مکعب'}[row.quantity_unit]||''}` : row.weight_tons ? `${row.weight_tons} ټن` : row.volume_m3 ? `${row.volume_m3} متر مکعب` : row.quantity||'—'
+  const quantityText = row => row.quantity_amount ? `${row.quantity_amount} ${bookingUnits[row.quantity_unit] ? t(...bookingUnits[row.quantity_unit]) : ''}` : row.weight_tons ? `${row.weight_tons} ټن` : row.volume_m3 ? `${row.volume_m3} متر مکعب` : row.quantity||'—'
   const money = (amount,currency) => `${Number(amount||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${currency||'AFN'}`
-  const field = (key, en, fa, { type = 'text', required = true, value = form[key], disabled = false, minDate, maxDate, maxLength } = {}) => { const finance=['commission_amount','freight_amount','carrier_cost'].includes(key); return <label><span>{t(en,fa)}{required ? ' *' : ''}</span>{type === 'date' ? <SolarHijriDateInput required={required} disabled={disabled} language={language} value={value ?? ''} min={minDate} max={maxDate} onChange={value => setForm(current => ({ ...current, [key]: value }))} ariaLabel={t(en,fa)} /> : <input type={type} required={required} disabled={disabled} maxLength={maxLength} min={type === 'number' ? (finance ? key==='commission_amount'?'0.01':'0' : '0.001') : undefined} step={type === 'number' ? finance?'0.01':'0.001' : undefined} value={value ?? ''} onChange={e => setForm(current => ({ ...current, [key]: e.target.value }))} />}</label> }
+  const field = (key, en, fa, { type = 'text', required = true, value = form[key], disabled = false, minDate, maxDate, maxLength } = {}) => { const finance=['commission_amount','arrangement_fare','freight_amount','carrier_cost'].includes(key); return <label><span>{t(en,fa)}{required ? ' *' : ''}</span>{type === 'date' ? <SolarHijriDateInput required={required} disabled={disabled} language={language} value={value ?? ''} min={minDate} max={maxDate} onChange={value => setForm(current => ({ ...current, [key]: value }))} ariaLabel={t(en,fa)} /> : <input type={type} required={required} disabled={disabled} maxLength={maxLength} min={type === 'number' ? (finance ? key==='commission_amount'?'0.01':'0' : '0.001') : undefined} step={type === 'number' ? finance?'0.01':'0.001' : undefined} value={value ?? ''} onChange={e => setForm(current => ({ ...current, [key]: e.target.value }))} />}</label> }
   const borderField=(key,en,fa,{required=false,maxLength=100,type='text',wide=false}={})=><label className={wide?'wide':undefined}>
     <span>{t(en,fa)}{required?' *':''}</span>
     <input type={type} required={required} maxLength={maxLength} value={border[key]}
@@ -312,7 +313,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
       }
       const key=JSON.stringify(payload);if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()}
       const id=await rpc('save_booking_record',{p_id:editing?.id||null,p_request:request.current.id,p_data:payload,p_expected:editing?.updated_at||null})
-      if (Number(payload.received_now)>0) window.dispatchEvent(new Event('pedram:cashbook-changed'))
+      if ((!editing && arrangement) || Number(payload.received_now)>0) window.dispatchEvent(new Event('pedram:cashbook-changed'))
       const { data, error: readError } = await supabase.from('bookings').select(selection).eq('id',id).single()
       // Saving has committed; a list refresh failure must not invite duplicate submission.
       setOpen(false); setForm(blank)
@@ -444,7 +445,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
           setManagedCharges(managedDefaults(type))
           setForm({...form,service_type:type,received_now:''})
         }}>
-          {Object.entries(bookingTypeLabels).map(([type,label])=><option key={type} value={type}>{t(...label)}</option>)}
+          {Object.entries(bookingTypeLabels).filter(([type])=>type!=='domestic'||editing?.service_type==='domestic').map(([type,label])=><option key={type} value={type}>{t(...label)}</option>)}
         </select></label>
         {domestic&&<div className="wide booking-trip-dates">
           {field('departure_date','Departure date','تاریخ حرکت',{type:'date',value:departureDate,minDate:form.booking_date})}
@@ -466,9 +467,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
           <label>
             <span>{t('Unit','واحد')}</span>
             <select value={form.quantity_unit} onChange={event=>setForm(current=>({...current,quantity_unit:event.target.value}))}>
-              <option value="tons">{t('Tons','تن')}</option>
-              <option value="pieces">{t('Pieces','عدد')}</option>
-              <option value="m3">{t('Cubic metres','متر مکعب')}</option>
+              {Object.entries(bookingUnits).map(([unit,label])=><option key={unit} value={unit}>{t(...label)}</option>)}
             </select>
           </label>
         </RegistrationSection>
@@ -484,10 +483,10 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
           {borderField('foreign_mobile','Mobile','موبایل',{type:'tel',maxLength:80})}
           {borderField('foreign_plate','Plate number','نمبر پلیت')}
         </RegistrationSection>}
-        {!structuredManaged&&<RegistrationSection kind="finance" tone="purple" title={t('Booking finance','کمیسیون بوکینگ')} icon={Package}><label><span>{t('Currency for all booking amounts','واحد پول همه مبالغ بوکینگ')}</span><select disabled={!!editing?.commission_amount} value={form.commission_currency} onChange={e=>setForm({...form,commission_currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>{field('commission_amount','Commission amount','مقدار کمیسیون',{type:'number',disabled:!!editing?.commission_amount})}
+        {!structuredManaged&&<RegistrationSection kind="finance" tone="purple" title={arrangement?t('Commission and fare','کمیشن و کرایه'):t('Booking finance','کمیسیون بوکینگ')} icon={Package}>{field('commission_amount','Commission amount','مبلغ کمیشن',{type:'number',disabled:!!editing?.commission_amount})}<label><span>{t('Currency','واحد پول')}</span><select disabled={!!editing?.commission_amount} value={form.commission_currency} onChange={e=>setForm({...form,commission_currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>{arrangement&&field('arrangement_fare','Fare','کرایه',{type:'number',required:false})}
         {form.service_type==='managed'&&<>{field('freight_amount','Freight owed by trader','کرایه بار قابل پرداخت توسط تاجر',{type:'number'})}{field('carrier_cost','Vehicle / driver cost owed by trader','مصارف واسطه و راننده قابل پرداخت توسط تاجر',{type:'number'})}<h3 className="booking-section-heading">{t('More expenses owed by trader','مصارف بیشتر قابل پرداخت توسط تاجر')}</h3>{form.other_expenses.map((expense,index)=><div className="wide booking-preview" key={index}><label><span>{t('Expense','مصرف')}</span><input required value={expense.description} onChange={e=>setForm(current=>({...current,other_expenses:current.other_expenses.map((x,i)=>i===index?{...x,description:e.target.value}:x)}))}/></label><label><span>{t('Amount','مقدار')}</span><input required type="number" min="0.01" step="0.01" value={expense.amount} onChange={e=>setForm(current=>({...current,other_expenses:current.other_expenses.map((x,i)=>i===index?{...x,amount:e.target.value}:x)}))}/></label><button type="button" onClick={()=>setForm(current=>({...current,other_expenses:current.other_expenses.filter((_,i)=>i!==index)}))}>{t('Remove','حذف')}</button></div>)}<button type="button" className="registry-secondary" onClick={()=>setForm(current=>({...current,other_expenses:[...current.other_expenses,{description:'',amount:''}]}))}>{t('Add expense','افزودن مصرف')}</button></>}
         <p className="wide booking-help">{driverPaysCommission ? t('Driver commission','کمیسیون راننده') : t('Total owed by trader','مجموع بدهی تاجر')}: <strong>{money(bookingTotal(form)/100,form.commission_currency)}</strong>{driverPaysCommission && <small> · {driver?.full_name || (withHandoff ? t('First driver','رانندهٔ اول') : t('Assigned driver','راننده تعیین‌شده'))}</small>}</p>
-        {president&&!editing&&<label><span>{driverPaysCommission ? t('Received from driver (optional)','دریافت از راننده (اختیاری)') : t('Received now (optional)','دریافت فعلی (اختیاری)')}</span><input type="number" min="0" max={bookingTotal(form)/100} step="0.01" value={form.received_now} onChange={e=>setForm(current=>({...current,received_now:e.target.value}))}/><small>{driverPaysCommission ? t('Record only the amount received. Enter later payments in Bookings or Cashbook.','فقط مبلغ دریافت‌شده را ثبت کنید. پرداخت بعدی را در بار نامه‌ها یا روزنامچه ثبت کنید.') : t('Only this received amount is added to Cashbook Money In. Record later payments from Bookings or the trader account.','فقط مبلغ دریافت‌شده در پول آمد روزنامچه ثبت می‌شود. پرداخت بعدی را از بوکینگ‌ها یا حساب تاجر ثبت کنید.')}</small></label>}
+        {!editing&&<p className="wide booking-help">{t('Saving records the full driver commission as Money In in Cashbook. Fare is saved in the booking details.','با ثبت بار نامه، تمام کمیشن راننده در پول آمد روزنامچه ثبت می‌شود. کرایه در جزئیات بار نامه درج می‌شود.')}</p>}
         </RegistrationSection>}
         <RegistrationSection kind="fleet" tone="teal" title={borderManaged ? t('Afghan vehicle and driver','موتر و رانندهٔ افغانی') : withHandoff ? t('First leg','مرحلهٔ اول') : t('Vehicle and driver','واسطه و راننده')} icon={Truck}>
         {(!availableVehicles.length||!availableDrivers.length)&&<p className="wide booking-help" role="status">

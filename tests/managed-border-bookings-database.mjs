@@ -30,7 +30,8 @@ try {
     grant select on storage.buckets to authenticated;
   `)
   const migrations = new URL('../supabase/migrations/',import.meta.url)
-  for (const file of (await readdir(migrations)).filter(name=>name.endsWith('.sql')).sort()) {
+  const commissionMigration = '202611300001_booking_commission_and_fare.sql'
+  for (const file of (await readdir(migrations)).filter(name=>name.endsWith('.sql') && name < commissionMigration).sort()) {
     try { await db.exec(await readFile(new URL(file,migrations),'utf8')) }
     catch (cause) { throw new Error(file+': '+cause.message,{cause}) }
   }
@@ -327,6 +328,29 @@ try {
   assert.ok(extraActivity.every(row=>row.receipt_number>0 && row.booking_id===null))
   await signIn(otherTraderUser)
   assert.ok(!(await call('trader_portal_statement')).payments.some(row=>row.extra_charge_id===extraCharge))
+  await db.exec('reset role')
+  await db.exec(await readFile(new URL(commissionMigration,migrations),'utf8'))
+  await signIn(manager)
+  await assert.rejects(save(domesticPayload),/BOOKING_TYPE_UNAVAILABLE/)
+  const date = new Date(Date.parse(today)+30*86400000).toISOString().slice(0,10)
+  const { managed_charges: _charges, ...arrangementBase } = commonBooking
+  const arrangement = {...arrangementBase,service_type:'arrangement',booking_date:date,
+    departure_date:date,arrival_date:date,commission_amount:'150.25',commission_currency:'AFN',
+    arrangement_fare:'3200',quantity_unit:'cartons',quantity_amount:'8'}
+  const arrangementRequest = uid()
+  const arranged = await save(arrangement,arrangementRequest)
+  assert.equal(await save(arrangement,arrangementRequest),arranged)
+  const record = (await db.query('select arrangement_fare,quantity_unit,updated_at::text from public.bookings where id=$1',[arranged])).rows[0]
+  assert.equal(Number(record.arrangement_fare),3200)
+  assert.equal(record.quantity_unit,'cartons')
+  assert.equal(await save({...arrangement,arrangement_fare:'4100'},uid(),arranged,record.updated_at),arranged)
+  await db.exec('reset role')
+  const receipts = (await db.query('select e.amount,e.direction,e.driver_id,a.branch_id from public.cashbook_entries e join public.cashbook_accounts a on a.id=e.account_id where e.booking_id=$1',[arranged])).rows
+  assert.equal(receipts.length,1)
+  assert.equal(Number(receipts[0].amount),150.25)
+  assert.equal(receipts[0].direction,'in')
+  assert.equal(receipts[0].driver_id,driver)
+  assert.equal(receipts[0].branch_id,branch)
   console.log('Trader payments passed: booking allocation, extra-charge installments, reversal, receipt visibility and role isolation.')
   console.log('Company overview and expenses passed: one receipt per request, branch isolation, partial payment, corrections and reversal.')
   console.log('Managed bookings passed: structured charges, one fleet pair, mixed currencies, installments, expense receipts, reversals and role isolation.')

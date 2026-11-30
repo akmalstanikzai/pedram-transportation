@@ -18,6 +18,12 @@ export function hasSeparateTripDates(booking) {
 
 export const bookingTypeLabels = {
   arrangement: ['Vehicle arrangement','معرفی واسطه'],
-  managed: ['Company-managed transport','انتقال توسط شرکت (خارجی)'],
+  managed: ['Company-managed transport','انتقال توسط شرکت'],
   domestic: ['Domestic company transport','انتقال توسط شرکت (داخلی)'],
+}
+
+export const bookingUnits = {
+  tons: ['Tons','تن'], pieces: ['Pieces','عدد'], m3: ['Cubic metres','متر مکعب'],
+  envelopes: ['Envelopes','پاکت'], sacks: ['Sacks','بوجي'], baskets: ['Baskets','سبت'],
+  cartons: ['Cartons','کارتن'], packages: ['Packages','بسته'],
 }
