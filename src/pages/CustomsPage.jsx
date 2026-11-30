@@ -152,7 +152,7 @@ export default function CustomsPage({ language, profile, onBack }) {
           value={query} onChange={event => setQuery(event.target.value)} />
       </label>
       <button type="button" className="registry-secondary" aria-pressed={archived} disabled={loading || busy} onClick={()=>setArchived(!archived)}>
-        <Archive size={16}/>{t('Archive','بایگانی')}
+        <Archive size={16}/>{t('Archive','مخفی کردن')}
       </button>
       <button type="button" className="registry-primary" disabled={loading || busy} onClick={() => start()}>
         <Plus size={17} />{t('Add commission agent', 'افزودن کمیشن کار')}
@@ -162,7 +162,7 @@ export default function CustomsPage({ language, profile, onBack }) {
     {loading && <div className="empty-state" role="status"><span className="spinner dark" /><p>{t('Loading commission agents…', 'در حال بارگیری کمیشن کاران…')}</p></div>}
     {!loading && filtered.length > 0 && <CompactTable key={String(archived)} label={t('Commission agents', 'کمیشن کاران')} bulk={{
       language, rows:filtered, disabled:busy, refresh:async()=>setRows(await loadCustomsAgents()),
-      actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','بایگانی انتخاب‌شده‌ها'),
+      actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','مخفی کردن انتخاب‌شده‌ها'),
         run:row=>rpc('set_customs_agent_archived',{p_agent:row.id,p_archived:!archived,p_expected:row.updated_at}),
       }],
     }} columns={[
@@ -184,7 +184,7 @@ export default function CustomsPage({ language, profile, onBack }) {
     </CompactTable>}
     {!loading && !message && !filtered.length && <div className="empty-state customs-empty-state">
       <Stamp size={28} aria-hidden="true" />
-      <h2>{archived ? t('No matching archived agents','کمیشن کار بایگانی‌شده یافت نشد') : search ? t('No matching commission agents', 'کمیشن کار مطابق یافت نشد') : t('No commission agents yet', 'هنوز کمیشن کار ثبت نشده است')}</h2>
+      <h2>{archived ? t('No matching archived agents','کمیشن کار مخفی‌شده یافت نشد') : search ? t('No matching commission agents', 'کمیشن کار مطابق یافت نشد') : t('No commission agents yet', 'هنوز کمیشن کار ثبت نشده است')}</h2>
     </div>}
     {open && <Modal title={editing ? t('Edit commission agent', 'ویرایش کمیشن کار') : t('Add commission agent', 'افزودن کمیشن کار')}
       busy={busy} onClose={closeForm} className="registration-form-card">

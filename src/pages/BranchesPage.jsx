@@ -159,15 +159,15 @@ function BranchRegistry({ language, onBack }) {
         <button type="button" className="registry-primary branches-add" disabled={saving} onClick={startCreate}>
           <Plus size={17} aria-hidden="true" />{text.add}
         </button>
-        <button type="button" className="registry-secondary branches-archive-toggle" aria-label={t('Archive','بایگانی')}
+        <button type="button" className="registry-secondary branches-archive-toggle" aria-label={t('Archive','مخفی کردن')}
           aria-pressed={archived} onClick={()=>setArchived(!archived)}>
-          <Archive size={17} aria-hidden="true" />{archived?t('Archived','بایگانی‌شده'):t('Archive','بایگانی')}
+          <Archive size={17} aria-hidden="true" />{archived?t('Archived','مخفی‌شده'):t('Archive','مخفی کردن')}
         </button>
       </div>
       <CompactTable key={String(archived)} label={text.total} bulk={{
         language, rows:visibleBranches, disabled:saving || loading, refresh:loadBranches,
         actions:[{
-          label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','بایگانی انتخاب‌شده‌ها'),
+          label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','مخفی کردن انتخاب‌شده‌ها'),
           run:row=>writeArchive(row,!archived),
         }, ...(!archived ? [{
           label:t('Disable selected logins','غیرفعال‌کردن ورود انتخاب‌شده‌ها'),
@@ -208,7 +208,7 @@ function BranchRegistry({ language, onBack }) {
             </div></td>
           </tr>
         }) : <tr><td colSpan={3} className="branch-table-empty">
-          <Building2 size={24} aria-hidden="true" /><strong>{archived?t('No archived branches.','شعبهٔ بایگانی‌شده‌ای وجود ندارد.'):text.none}</strong>
+          <Building2 size={24} aria-hidden="true" /><strong>{archived?t('No archived branches.','شعبهٔ مخفی‌شده‌ای وجود ندارد.'):text.none}</strong>
         </td></tr>}
       </CompactTable>
     </section>
@@ -234,7 +234,7 @@ function BranchRegistry({ language, onBack }) {
           <button type="button" className={optionsBranch.archived_at?'':'branch-archive-action'}
             onClick={()=>{setOptionsId(null);setMessage(null);setDeletion(optionsBranch)}}>
             {optionsBranch.archived_at?<RotateCcw size={17} aria-hidden="true" />:<Archive size={17} aria-hidden="true" />}
-            {optionsBranch.archived_at?t('Restore branch','بازیابی شعبه'):t('Archive branch','بایگانی شعبه')}
+            {optionsBranch.archived_at?t('Restore branch','بازیابی شعبه'):t('Archive branch','مخفی کردن شعبه')}
           </button>
         </div>
       </div>

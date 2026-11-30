@@ -124,13 +124,13 @@ export default function EmployeesPage({ language, profile, onBack }) {
     <div className="registry-toolbar employee-tools">
       <label className="registry-search"><Search size={16}/><input type="search" value={query} onChange={event=>setQuery(event.target.value)}
         placeholder={t('Search employees','جستجوی کارمندان')} aria-label={t('Search employees','جستجوی کارمندان')}/></label>
-      <button type="button" className="registry-secondary employee-archive" aria-pressed={archived} aria-label={t('Archive','بایگانی')} title={t('Archive','بایگانی')} onClick={()=>setArchived(!archived)}><Archive size={16}/><span>{t('Archive','بایگانی')}</span></button>
+      <button type="button" className="registry-secondary employee-archive" aria-pressed={archived} aria-label={t('Archive','مخفی کردن')} title={t('Archive','مخفی کردن')} onClick={()=>setArchived(!archived)}><Archive size={16}/><span>{t('Archive','مخفی کردن')}</span></button>
       <button type="button" className="registry-primary" onClick={()=>start()}><Plus size={16}/>{t('Add employee','افزودن کارمند')}</button>
     </div>
     {error && !open && !deletion && <p className="registry-notice error" role="alert">{error}</p>}
     {loading ? <div className="empty-state"><span className="spinner dark" /></div> : visible.length ? <CompactTable key={String(archived)} className="employee-directory" bulk={{
       language, rows:visible, disabled:busy, refresh:load, name:row=>[row.first_name,row.last_name].filter(Boolean).join(' '),
-      actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','بایگانی انتخاب‌شده‌ها'),run:row=>archiveEmployee(row,!archived)}],
+      actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','مخفی کردن انتخاب‌شده‌ها'),run:row=>archiveEmployee(row,!archived)}],
     }} label={t('Employees', 'کارمندان')} columns={[
       { label: t('Employee / contact', 'کارمند / تماس') },
       { label: t('Occupation / salary', 'وظیفه / معاش') },
@@ -150,7 +150,7 @@ export default function EmployeesPage({ language, profile, onBack }) {
         </button>
         <RecordTools language={language} archived={row.archived_at} disabled={busy} onEdit={() => start(row)} onArchive={() => { setError(''); setDeletion(row) }} />
       </div></td>
-    </tr>)}</CompactTable> : <div className="empty-state"><UsersRound size={28} /><h2>{archived ? t('No archived employees', 'کارمند بایگانی شده وجود ندارد') : t('No employees found', 'کارمندی یافت نشد')}</h2></div>}
+    </tr>)}</CompactTable> : <div className="empty-state"><UsersRound size={28} /><h2>{archived ? t('No archived employees', 'کارمند مخفی‌شده وجود ندارد') : t('No employees found', 'کارمندی یافت نشد')}</h2></div>}
     {open && <Modal title={editing ? t('Edit employee', 'ویرایش کارمند') : t('Add employee', 'افزودن کارمند')} busy={busy} onClose={closeForm} className="registration-form-card"><form className="registration-form employee-registration-form" onSubmit={save}><fieldset disabled={busy || saved} className="registration-fieldset"><EmployeeRegistrationFields language={language} form={form} onChange={setForm} files={files} onFilesChange={setFiles} existing={editing?.employee_files || []} onView={viewFile}/></fieldset>{saved && error && <p className="wide booking-help">{t('Employee information is saved. Retry to finish the remaining uploads.','معلومات کارمند ثبت شد. برای تکمیل آپلودهای باقی‌مانده دوباره کوشش کنید.')}</p>}{error && <p className="wide registry-notice error" role="alert">{error}</p>}<div className="registry-form-actions registration-actions"><button type="button" disabled={busy} onClick={closeForm}>{t('Cancel', 'انصراف')}</button><button className="registry-primary" disabled={busy}>{busy ? <span className="spinner" /> : saved ? t('Finish uploads', 'تکمیل آپلودها') : t('Save', 'ثبت')}</button></div></form></Modal>}
     {statement && <PersonTransactions key={statement.id} person={statement} kind="employee" language={language} onClose={() => setStatement(null)} />}
     {deletion && <ConfirmArchive language={language} busy={busy} error={error} restore={Boolean(deletion.archived_at)} onClose={() => setDeletion(null)} onConfirm={toggleArchive} />}

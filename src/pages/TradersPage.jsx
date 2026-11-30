@@ -40,13 +40,13 @@ function TraderDirectory({language,profile,onBack}){
  <div className="registry-toolbar traders-tools">
    <label className="registry-search"><Search size={16}/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}
      aria-label={t('Search traders','جستجوی تاجران')} placeholder={t('Search name or mobile','جستجوی نام یا موبایل')}/></label>
-   <button type="button" className="registry-secondary traders-archive" aria-label={t('Archive','بایگانی')} title={t('Archive','بایگانی')} aria-pressed={archived} onClick={()=>setArchived(!archived)}><Archive size={16}/><span>{t('Archive','بایگانی')}</span></button>
+   <button type="button" className="registry-secondary traders-archive" aria-label={t('Archive','مخفی کردن')} title={t('Archive','مخفی کردن')} aria-pressed={archived} onClick={()=>setArchived(!archived)}><Archive size={16}/><span>{t('Archive','مخفی کردن')}</span></button>
    <button type="button" className="registry-primary" onClick={()=>start(null)}><Plus size={16}/>{t('Add trader','افزودن تاجر')}</button>
  </div>
  {error&&!open&&!deletion&&<p className="registry-notice error" role="alert">{error}</p>}
  <CompactTable key={String(archived)} label={t('Traders','تاجران')} bulk={{
    language, rows:visible, disabled:busy, refresh:load,
-   actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','بایگانی انتخاب‌شده‌ها'),run:row=>archiveTrader(row,!archived)}],
+   actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','مخفی کردن انتخاب‌شده‌ها'),run:row=>archiveTrader(row,!archived)}],
  }} columns={[
    {label:t('Name / mobile','نام / موبایل')}, {label:t('Address','آدرس')}, {label:t('Actions','عملیات'),width:'39%'},
  ]}>{visible.map(row=><tr key={row.id}>

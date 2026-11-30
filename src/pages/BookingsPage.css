@@ -42,7 +42,16 @@
   background: #fff;
 }
 .booking-branch-control select { width: 100%; min-width: 0; min-height: 42px; color: var(--navy); font-size: 13px; text-overflow: ellipsis; }
-.booking-filters .booking-search { width: 100%; min-height: 44px; color: var(--booking-blue); border-color: var(--booking-line); }
+.booking-search-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.booking-filters .booking-search { flex: 1; min-width: 0; min-height: 44px; color: var(--booking-blue); border-color: var(--booking-line); }
+.booking-date-filter { flex: 0 0 44px; }
+.booking-date-filter[data-selected='true'] { flex-basis: 126px; }
+.booking-date-filter .solar-date-picker { width: 100%; }
+.booking-date-filter .solar-date-trigger { height: 44px; color: var(--booking-blue); border-color: var(--booking-line); background: #fff; }
+.booking-date-filter .solar-date-icon-trigger { justify-content: center; }
+.booking-date-filter[data-selected='true'] .solar-date-trigger { justify-content: flex-start; gap: 4px; padding-inline: 7px 30px; background: #e4effb; }
+.booking-date-filter .solar-date-clear { inset-inline-end: 4px; width: 24px; height: 24px; }
+.booking-date-filter .solar-date-popover { inset-inline: auto 0; }
 .booking-filters .booking-search input { min-height: 42px; color: var(--ink); font-size: 16px; }
 .booking-search input::placeholder { color: #536b7e; }
 .booking-search:focus-within, .booking-branch-control:focus-within { outline: 2px solid var(--booking-blue); outline-offset: 1px; }

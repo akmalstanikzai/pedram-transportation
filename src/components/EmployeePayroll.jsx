@@ -27,7 +27,7 @@ export function PayrollCards({rows, language, onPay, onPrint, onReverse, showHis
   ]}>{rows.map(row => <Fragment key={row.id}>
     <tr className="payroll-employee-row">
       <th scope="row"><strong>{row.name}</strong><small><bdi dir="ltr">{row.phone}</bdi></small>
-        <small className="payroll-employee-status">{row.archived ? t('Archived','بایگانی‌شده') : payrollStatus(row,language)}</small>
+        <small className="payroll-employee-status">{row.archived ? t('Archived','مخفی‌شده') : payrollStatus(row,language)}</small>
       </th>
       <td>{amount(row.salary)}<small>{t('Advance','پیش‌پرداخت')} · {amount(row.advances)}</small></td>
       <td>{amount(row.paid)}<small>{t('Remaining','باقی‌مانده')} · <strong>{amount(row.remaining)}</strong></small>

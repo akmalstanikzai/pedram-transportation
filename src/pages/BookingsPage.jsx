@@ -44,6 +44,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   const [ready, setReady] = useState(false)
   const [message, setMessage] = useState('')
   const [query, setQuery] = useState('')
+  const [bookingDate, setBookingDate] = useState('')
   const destination = recordQuery()
   const [scope, setScope] = useState(()=>destination.get('scope') || 'all')
   const overviewStatus = destination.get('status')
@@ -75,13 +76,13 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   const attentionDay = attention ? kabulToday() : ''
   const matchesOverview = row => !overviewStatus || (row.status===overviewStatus
     && (overviewStatus!=='in_transit' || !driverReportForCurrentLeg(row).delivered))
-  const visibleRows=rows.filter(r=>(targetBooking ? r.id===targetBooking : !!r.archived_at===archived)&&matchesOverview(r)&&(!attention||attentionForBooking(r,attentionDay)===attention)&&(!president||scope==='all'||(scope==='head-office'?!r.branch_id:r.branch_id===scope))&&`${r.booking_number} ${r.trader_first_name||r.traders?.full_name||''} ${r.trader_last_name||''} ${r.origin} ${r.destination}`.toLowerCase().includes(query.toLowerCase()))
+  const visibleRows=rows.filter(r=>(targetBooking ? r.id===targetBooking : !!r.archived_at===archived)&&(!bookingDate||r.booking_date===bookingDate)&&matchesOverview(r)&&(!attention||attentionForBooking(r,attentionDay)===attention)&&(!president||scope==='all'||(scope==='head-office'?!r.branch_id:r.branch_id===scope))&&`${r.booking_number} ${r.trader_first_name||r.traders?.full_name||''} ${r.trader_last_name||''} ${r.origin} ${r.destination}`.toLowerCase().includes(query.toLowerCase()))
   const bookingSelection = useBulkSelection({bulk:{
     language, cardList:true, disabled:busy, refresh:refreshBookings,
     rows:visibleRows.filter(row=>row.status==='completed' && !row.archived_at),
     name:row=>'#'+row.booking_number,
     actions:[
-      {id:'archive',label:t('Archive selected','بایگانی انتخاب‌شده‌ها')},
+      {id:'archive',label:t('Archive selected','مخفی کردن انتخاب‌شده‌ها')},
       {id:'delete',label:t('Delete selected','حذف انتخاب‌شده‌ها')},
     ].map(action=>({
       label:action.label,
@@ -329,18 +330,24 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
     </header>
     <div className="booking-filters">
       <div className="booking-top-controls">
-        <button type="button" className="registry-secondary booking-archive" aria-pressed={archived} onClick={()=>{if(attention)onClearAttention?.();setArchived(!archived)}}><Archive size={17} aria-hidden="true" />{t('Archive','بایگانی')}</button>
+        <button type="button" className="registry-secondary booking-archive" aria-pressed={archived} onClick={()=>{if(attention)onClearAttention?.();setArchived(!archived)}}><Archive size={17} aria-hidden="true" />{t('Archive','مخفی کردن')}</button>
         {president && <label className="booking-branch-control">
           <Building2 size={17} aria-hidden="true" />
           <select aria-label={t('Branch','شعبه')} value={scope} onChange={e=>setScope(e.target.value)}>
             <option value="all">{t('All branches','تمام شعبات')}</option>
             <option value="head-office">{t('Head office','دفتر مرکزی')}</option>
-            {[...branches].sort((a,b)=>a.name.localeCompare(b.name)).map(branch=><option key={branch.id} value={branch.id}>{branch.name}{branch.archived_at?` · ${t('Archived','بایگانی‌شده')}`:''}</option>)}
+            {[...branches].sort((a,b)=>a.name.localeCompare(b.name)).map(branch=><option key={branch.id} value={branch.id}>{branch.name}{branch.archived_at?` · ${t('Archived','مخفی‌شده')}`:''}</option>)}
           </select>
         </label>}
         <IconButton icon={RefreshCw} label={t('Refresh','تازه‌سازی')} disabled={busy} onClick={refreshForm}/>
       </div>
-      <label className="registry-search booking-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label={t('Search bookings','جستجوی بار نامه')} placeholder={t('Search booking, trader or route','جستجوی بار نامه، تاجر یا مسیر')} value={query} onChange={e => setQuery(e.target.value)} /></label>
+      <div className="booking-search-row">
+        <label className="registry-search booking-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label={t('Search bookings','جستجوی بار نامه')} placeholder={t('Search booking, trader or route','جستجوی بار نامه، تاجر یا مسیر')} value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <div className="booking-date-filter" data-selected={!!bookingDate}>
+          <SolarHijriDateInput iconOnly={!bookingDate} language={language} value={bookingDate} onChange={setBookingDate}
+            ariaLabel={t('Filter by booking date','فلتر بر اساس تاریخ بار نامه')} />
+        </div>
+      </div>
     </div>
     {(overviewStatus || targetBooking) && <div className="booking-attention-filter">
       <strong>{targetBooking ? t('Selected booking','بارنامه انتخاب‌شده') : overviewStatus==='confirmed' ? t('Waiting to start','منتظر حرکت') : t('On the road','در راه')} · {visibleRows.length}</strong>

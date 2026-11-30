@@ -48,7 +48,7 @@ export default function VehiclesPage({language,profile,onBack}){
  const query=queries[active],archived=archives[active]
  const addLabel=active==='vehicle'?t('Add vehicle','افزودن واسطه'):active==='driver'?t('Add driver','افزودن راننده'):t('Add owner','افزودن مالک')
  const searchLabel=active==='vehicle'?t('Search vehicles','جستجوی وسایط'):active==='driver'?t('Search drivers','جستجوی رانندگان'):t('Search owners','جستجوی مالکان')
- const archiveLabel=archived?t('Archived','بایگانی‌شده'):t('Archive','بایگانی')
+ const archiveLabel=archived?t('Archived','مخفی‌شده'):t('Archive','مخفی کردن')
  const request=useRef(null)
  const load=useCallback(async()=>{
   const [vehicle,owner,driver]=await Promise.all([
@@ -125,7 +125,7 @@ export default function VehiclesPage({language,profile,onBack}){
  <div className="fleet-controls">
   <label className="fleet-search"><Search size={16} aria-hidden="true"/><input type="search" aria-label={searchLabel}
    placeholder={t('Search','جستجو')} value={query} onChange={e=>setQueries({...queries,[active]:e.target.value})}/></label>
-  <button type="button" className="fleet-archive-toggle" title={archiveLabel} aria-label={t('Archive','بایگانی')}
+  <button type="button" className="fleet-archive-toggle" title={archiveLabel} aria-label={t('Archive','مخفی کردن')}
    onClick={()=>setArchives({...archives,[active]:!archived})} aria-pressed={archived}>
    <Archive size={16} aria-hidden="true"/><span>{archiveLabel}</span>
   </button>
@@ -135,7 +135,7 @@ export default function VehiclesPage({language,profile,onBack}){
  {error&&!editor&&!deletion&&!scopeEditor&&<p className="registry-notice error" role="alert">{error}</p>}{loading&&<p role="status">{t('Loading…','در حال بارگیری…')}</p>}
  {rows.length>0&&<CompactTable key={active+String(archived)} label={t('Fleet records','ریکاردهای وسایط')} bulk={{
    language, rows:rows.filter(canManage), disabled:busy, refresh:load, name:rowName,
-   actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','بایگانی انتخاب‌شده‌ها'),
+   actions:[{label:archived?t('Restore selected','بازیابی انتخاب‌شده‌ها'):t('Archive selected','مخفی کردن انتخاب‌شده‌ها'),
      field:active==='driver'&&!archived?t('Company the selected drivers are joining','شرکتی که رانندگان انتخاب‌شده به آن می‌روند'):undefined,
      run:(row,destination)=>write(active,row,{...row,archived:!archived,...(active==='driver'&&!archived?{destination_company:destination}:{})}),
    }],
@@ -156,7 +156,7 @@ export default function VehiclesPage({language,profile,onBack}){
      {active==='driver'&&president&&<IconButton icon={WalletCards} label={t('Transactions','معاملات')} disabled={busy} onClick={()=>setDriverTransactions(row)}/>}
    </div></td>
  </tr>)}</CompactTable>}
- {!rows.length&&!loading&&!loadFailure&&<div className="registry-empty"><ActiveIcon size={34}/><strong>{query?t('No matching records.','معلومات مطابق یافت نشد.'):archived?t('No archived records in this section.','در این بخش معلومات بایگانی‌شده موجود نیست.'):branchManager?t('No branch or shared records in this section. Add a branch record or ask the President to share one.','در این بخش ریکارد شعبه یا مشترک وجود ندارد. ریکارد شعبه اضافه کنید یا از رئیس بخواهید ریکاردی را شریک کند.'):t('No records in this section yet.','هنوز در این بخش معلومات ثبت نشده است.')}</strong></div>}
+ {!rows.length&&!loading&&!loadFailure&&<div className="registry-empty"><ActiveIcon size={34}/><strong>{query?t('No matching records.','معلومات مطابق یافت نشد.'):archived?t('No archived records in this section.','در این بخش معلومات مخفی‌شده موجود نیست.'):branchManager?t('No branch or shared records in this section. Add a branch record or ask the President to share one.','در این بخش ریکارد شعبه یا مشترک وجود ندارد. ریکارد شعبه اضافه کنید یا از رئیس بخواهید ریکاردی را شریک کند.'):t('No records in this section yet.','هنوز در این بخش معلومات ثبت نشده است.')}</strong></div>}
  </section>
  {scopeEditor&&president&&<Modal title={`${t('Branch access','دسترسی شعبه')} · ${rowName(scopeEditor.row)}`} busy={busy} onClose={()=>setScopeEditor(null)}>
   <form className="registry-form" onSubmit={saveScope}>
@@ -206,7 +206,7 @@ export default function VehiclesPage({language,profile,onBack}){
  {detailRow&&<Modal title={rowName(detailRow)} onClose={()=>setDetail(null)} className={detail.documents ? '' : 'registration-form-card'}>{detail.documents?<div className="record-modal-body"><DocumentsPanel kind={detail.kind} parentId={detailRow.id} language={language} archived={!!detailRow.archived_at} onChanged={async()=>{await load()}}/></div>:<FleetInformation kind={detail.kind} row={detailRow} language={language} photoUrl={photos[detailRow.id]} owner={data.owner.find(owner=>owner.id===detailRow.owner_id)}/>}</Modal>}
  {driverTransactions&&<DriverTransactions driver={driverTransactions} language={language} onClose={()=>setDriverTransactions(null)}/>}
  {account&&<Modal title={t('Driver login','حساب ورود راننده')} onClose={()=>setAccount(null)} busy={busy} className={account.user_id?'branch-password-modal':''}><DriverAccount driver={account} language={language} onBusyChange={setBusy} onChanged={async()=>{const updated=await load();setAccount(updated.driver.find(d=>d.id===account.id))}}/></Modal>}
- {deletion&&(deletion.kind==='driver'&&!deletion.row.archived_at?<Modal title={t('Archive driver','بایگانی راننده')} onClose={()=>setDeletion(null)} busy={busy}><form className="registry-form" onSubmit={e=>{e.preventDefault();void archive()}}><p>{t('The driver’s profile and booking history will stay in the archive.','مشخصات و تاریخچه بوکینگ راننده در بایگانی باقی می‌ماند.')}</p><label><span>{t('Company the driver is joining','شرکتی که راننده به آن می‌رود')} *</span><input required autoFocus value={destinationCompany} onChange={e=>setDestinationCompany(e.target.value)}/></label>{error&&<p role="alert" className="registry-notice error">{error}</p>}<div className="registry-form-actions"><button type="button" disabled={busy} onClick={()=>setDeletion(null)}>{t('Cancel','انصراف')}</button><button className="registry-primary" disabled={busy}>{t('Archive driver','بایگانی راننده')}</button></div></form></Modal>:<ConfirmArchive language={language} busy={busy} error={error} restore={!!deletion.row.archived_at} onClose={()=>setDeletion(null)} onConfirm={archive}/>)}
+ {deletion&&(deletion.kind==='driver'&&!deletion.row.archived_at?<Modal title={t('Archive driver','مخفی کردن راننده')} onClose={()=>setDeletion(null)} busy={busy}><form className="registry-form" onSubmit={e=>{e.preventDefault();void archive()}}><p>{t('The driver’s profile and booking history will stay in the archive.','مشخصات و تاریخچه بوکینگ راننده در مخفی کردن باقی می‌ماند.')}</p><label><span>{t('Company the driver is joining','شرکتی که راننده به آن می‌رود')} *</span><input required autoFocus value={destinationCompany} onChange={e=>setDestinationCompany(e.target.value)}/></label>{error&&<p role="alert" className="registry-notice error">{error}</p>}<div className="registry-form-actions"><button type="button" disabled={busy} onClick={()=>setDeletion(null)}>{t('Cancel','انصراف')}</button><button className="registry-primary" disabled={busy}>{t('Archive driver','مخفی کردن راننده')}</button></div></form></Modal>:<ConfirmArchive language={language} busy={busy} error={error} restore={!!deletion.row.archived_at} onClose={()=>setDeletion(null)} onConfirm={archive}/>)}
  </div>
 }
 
