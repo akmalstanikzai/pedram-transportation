@@ -18,19 +18,18 @@ test('branch navigation and direct Branches URL never render branch management c
     const { default: Branches } = await server.ssrLoadModule('/src/pages/BranchesPage.jsx')
     const profile = { id: 'test-user', role: 'branch_manager', branch_id: 'test-branch', account_enabled: true, full_name: 'Branch user' }
     const html = renderToStaticMarkup(React.createElement(Dashboard, { language: 'en', profile, session: { user: {} }, onLanguageChange() {}, onSignOut() {} }))
-    assert.equal((html.match(/class="module-card"/g) || []).length, 6)
+    assert.equal((html.match(/class="module-card"/g) || []).length, 5)
     assert.match(html, /data-module="company"/)
-    assert.match(html, /data-module="expenses"/)
+    assert.doesNotMatch(html, /data-module="expenses"/)
     assert.ok(html.indexOf('data-module="company"') < html.indexOf('data-module="cashbook"'))
     assert.doesNotMatch(html, />Branches<|Add Branch|Create branch and account/)
     assert.match(html, /Fleet availability|Operations overview/)
     assert.doesNotMatch(html, />Traders<|Traders with overdue balances/)
     globalThis.window.location.hash = '#/expenses'
     const expensePage = renderToStaticMarkup(React.createElement(Dashboard, { language: 'fa', profile, session: { user: {} } }))
-    assert.match(expensePage, /ثبت پول رفت/)
-    assert.match(expensePage, /تاریخچه مصارف/)
+    assert.match(expensePage, /<h1>دفتر<\/h1>/)
+    assert.doesNotMatch(expensePage, /ثبت پول رفت/)
     assert.doesNotMatch(expensePage, /value="miscellaneous"|value="office"|نام شخص/)
-    assert.match(expensePage, /value="custom">نوع مصرف دلخواه/)
     assert.doesNotMatch(expensePage, /ثبت بل پرداخت‌نشده|پرداخت بل/)
     globalThis.window.location.hash = '#/expenses?view=history&currency=USD&period=today'
     const expenseHistory = renderToStaticMarkup(React.createElement(Dashboard, { language: 'en', profile, session: { user: {} } }))
@@ -40,13 +39,13 @@ test('branch navigation and direct Branches URL never render branch management c
     const overviewOrigin = '#/company?tab=operations&period=month&currency=USD'
     globalThis.window.location.hash = withRecordReturn('#/expenses?view=payees',overviewOrigin)
     const payeePage = renderToStaticMarkup(React.createElement(Dashboard,{language:'fa',profile,session:{user:{}}}))
-    assert.match(payeePage,/<h1>پرداخت‌های متفرقه و دفتر<\/h1>/)
+    assert.match(payeePage,/<h1>دفتر<\/h1>/)
     assert.doesNotMatch(payeePage,/ثبت پول رفت/)
     globalThis.window.location.hash = overviewOrigin
     const overview = renderToStaticMarkup(React.createElement(Dashboard,{language:'fa',profile,session:{user:{}}}))
     assert.match(overview.match(/<button aria-pressed="true"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '',/عملیات/)
-    assert.match(overview,/company-payee-link[^>]*view=payees/)
-    assert.match(overview,/پرداخت‌های متفرقه و دفتر/)
+    assert.match(overview,/company-payee-link[^>]*view=office/)
+    assert.match(overview,/دفتر/)
     assert.equal(recordReturnRoute('https://example.test'),null)
     const payeesOrigin = withRecordReturn('#/expenses?view=payees',overviewOrigin)
     const receiptLink = withRecordReturn('#/cashbook?receipt=5',payeesOrigin)
@@ -74,6 +73,9 @@ test('branch navigation and direct Branches URL never render branch management c
     const branchFields = renderToStaticMarkup(React.createElement(BranchDetailsFields, { language: 'fa', form: initialBranchForm, update() {}, setSelectedFiles() {} }))
     for (const label of ['نام شعبه','کد شعبه','ولایت','ولسوالی','موقعیت','نام','تخلص','نام پدر','موبایل','قریه','عکس مدیر','تذکره','سی وی','سند تحصیلی','قرارداد','اسناد دیگر']) assert.ok(branchFields.includes(label), label)
     assert.doesNotMatch(branchFields, /شهر یا ولسوالی|آدرس کامل|شماره شعبه|شماره تماس مدیر|نمبر تذکره|سند ۱|سند ۲/)
+    const provinceLists = [...branchFields.matchAll(/<datalist[^>]*>([\s\S]*?)<\/datalist>/g)]
+    assert.equal(provinceLists.length,2)
+    assert.ok(provinceLists.every(list=>(list[1].match(/<option /g) || []).length===34))
     const documentSection = branchFields.match(/data-section="documents"[\s\S]*?<\/section>/)?.[0]
     assert.ok(documentSection)
     assert.equal((documentSection.match(/type="file"/g) || []).length, 6)
@@ -87,7 +89,7 @@ test('branch navigation and direct Branches URL never render branch management c
     for (const language of ['en','fa']) {
       const ownerFields = renderToStaticMarkup(React.createElement(OwnerRegistrationFields, { language, form: ownerFormFromRow(null), onChange() {}, onFilesChange() {} }))
       const ownerFromVehicle = renderToStaticMarkup(React.createElement(VehicleOwnerForm, { language, branchId: null, onCreated() {}, onCancel() {}, onDone() {}, onBusyChange() {} }))
-      assert.ok(ownerFromVehicle.includes(ownerFields),'vehicle owner creation must use the exact Fleet owner fields')
+      assert.ok(ownerFromVehicle.replace(/_R_[\w-]+_/g,'_id_').includes(ownerFields.replace(/_R_[\w-]+_/g,'_id_')),'vehicle owner creation must use the exact Fleet owner fields')
       const uploads = renderToStaticMarkup(React.createElement(VehicleUploads, { language, photo: null, files: {}, onPhotoChange() {}, onFilesChange() {} }))
       assert.equal((uploads.match(/type="file"/g)||[]).length,5)
       assert.doesNotMatch(uploads,/optional|اختیاری/)
@@ -141,7 +143,7 @@ test('branch navigation and direct Branches URL never render branch management c
       assert.ok(toolbar.indexOf('cashbook-account-display') < toolbar.indexOf('solar-date-picker'))
       assert.doesNotMatch(branchCashbook, /value="admin"|Admin account|حساب مرکزی|Edit amount|Reverse receipt|data-kind="(?:employee|driver|trader)"|cashbook-customs-button/)
       assert.match(branchCashbook, /data-kind="payee"/)
-      assert.match(branchCashbook, language==='fa' ? /پرداخت‌های متفرقه و دفتر<\/button>/ : /Payee<\/button>/)
+      assert.match(branchCashbook, language==='fa' ? /دفتر<\/button>/ : /Office<\/button>/)
       assert.match(branchCashbook, /value="in"/)
       assert.match(branchCashbook, /value="out"/)
       assert.match(toolbar, /value="custom"/)

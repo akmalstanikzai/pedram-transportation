@@ -11,9 +11,11 @@ import { fleetDirectoryRows } from '../lib/fleetDirectory'
 import { ConfirmArchive, IconButton, Modal, RecordTools } from '../components/RecordTools'
 import SolarHijriDateInput from '../components/SolarHijriDateInput'
 import BookingInformation from '../components/BookingInformation'
+import ProvinceField from '../components/ProvinceField'
+import TraderBookingCharges from '../components/TraderBookingCharges'
 import ManagedBookingCharges from '../components/ManagedBookingCharges'
 import { managedStatementSections } from '../lib/financialReports'
-import { managedChargeLabel, managedChargeLabels } from '../lib/managedBookings'
+import { managedChargeLabel, borderChargeKeys, roadChargeKeys } from '../lib/managedBookings'
 import { useBulkSelection } from '../components/BulkSelection'
 import Icon from '../components/Icon'
 import { RegistrationSection } from '../components/RegistrationFields'
@@ -24,9 +26,8 @@ const blank = { booking_date: '', departure_date: '', arrival_date: '', handoff_
   branch_id:'', trader_id: '', trader_first_name: '', trader_last_name: '', trader_phone: '', trader_address: '', sender_is_trader: false, sender_name: '', sender_phone: '', sender_address: '', receiver_is_trader:false, receiver_name: '', receiver_phone: '', receiver_address: '', goods: '', quantity_unit:'tons', quantity_amount:'', origin: '', destination: '', vehicle_id: '', driver_id: '', service_type: 'arrangement',commission_amount:'',arrangement_fare:'',commission_currency:'AFN',freight_amount:'',carrier_cost:'',other_expenses:[],received_now:'' }
 const selection = `${bookingColumns}, traders(full_name,phone), vehicles!bookings_vehicle_id_fkey(plate_number), drivers!bookings_driver_id_fkey(full_name), onward_vehicle:vehicles!bookings_onward_vehicle_id_fkey(plate_number), onward_driver:drivers!bookings_onward_driver_id_fkey(full_name)`
 const today = todayISO
-const blankBorder = { border_location:'',foreign_plate:'',foreign_driver:'',foreign_mobile:'',afghan_waybill:'' }
-const managedDefaults = type => Object.keys(managedChargeLabels)
-  .filter(key=>type==='domestic' ? key==='domestic_freight' : key!=='domestic_freight')
+const blankBorder = { route_note:'',foreign_plate:'',foreign_driver:'',foreign_mobile:'',foreign_province:'',afghan_waybill:'',company_commission:'',company_currency:'AFN' }
+const managedDefaults = type => (type==='domestic' ? ['domestic_freight'] : ['foreign_freight','customs','afghan_freight','commission','terminal','labour'])
   .map(key=>({key,amount:'',currency:'AFN'}))
 
 export default function BookingsPage({ language, profile, onBack, attention, onClearAttention }) {
@@ -55,7 +56,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   const paymentRequest=useRef(null)
   const expenseRequest=useRef(null)
   const [border,setBorder]=useState(blankBorder)
-  const [managedCharges,setManagedCharges]=useState(()=>managedDefaults('managed'))
+  const [managedCharges,setManagedCharges]=useState([])
   const [expense,setExpense]=useState(null)
   const [expenseError,setExpenseError]=useState('')
   const load=useCallback(async()=>{const [bookings,traders,vehicles,drivers,branches,finance]=await Promise.all([allRows(supabase,'bookings',selection),allRows(supabase,'traders'),allRows(supabase,'vehicles','*, vehicle_owners(full_name,phone,archived_at)'),fleetDirectoryRows('driver',president),allRows(supabase,'branches'),rpc('booking_finance_rows',{})]);const money=new Map(finance.map(r=>[r.id,r]));setRows(bookings.filter(r=>!r.deleted_at).map(r=>({...r,...money.get(r.id)})).sort((a,b)=>b.created_at.localeCompare(a.created_at)));setTraders(traders);setVehicles(vehicles);setDrivers(drivers);setBranches(branches);setReady(true)},[president])
@@ -93,9 +94,9 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   function edit(row){
     setEditing(row);request.current=null
     setForm({...Object.fromEntries(Object.keys(blank).map(key=>[key,row[key]??blank[key]])),quantity_unit:row.quantity_unit||(row.volume_m3?'m3':'tons'),quantity_amount:row.quantity_amount||row.weight_tons||row.volume_m3||'',received_now:''})
-    setBorder(Object.fromEntries(Object.keys(blankBorder).map(key=>[key,row.managed_transport?.[key]??''])))
+    setBorder(Object.fromEntries(Object.entries(blankBorder).map(([key,fallback])=>[key,row.managed_transport?.[key]??fallback])))
     const charges=row.managed_transport?.charges??[]
-    setManagedCharges([...managedDefaults(row.service_type).map(line=>charges.find(charge=>charge.key===line.key)??line),...charges.filter(charge=>charge.key.startsWith('other:'))])
+    setManagedCharges(row.managed_transport?.split_finance ? [...charges,...row.managed_transport.road_costs] : [...managedDefaults(row.service_type).map(line=>charges.find(charge=>charge.key===line.key)??line),...charges.filter(charge=>charge.key.startsWith('other:'))])
     setMessage('');setOpen(true)
   }
   async function changeStatus(row,status){if(busy)return;setBusy(true);setMessage('');try{await rpc('change_booking_status',{p_id:row.id,p_status:status,p_request:crypto.randomUUID(),p_expected:row.updated_at});setCancelRow(null);setHandoffRow(null);await load()}catch(e){setMessage(explain(e,language))}finally{setBusy(false)}}
@@ -119,6 +120,8 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
         [t('Office','دفتر'),branch ? contacts(branch.name,branch.phone,branch.address) : row.branch_id ? '—' : t('Head office','دفتر مرکزی')],
         [t('Origin','مبدأ'),row.origin],
         [t('Destination','مقصد'),row.destination],
+        ...(row.managed_transport?.border_location ? [[t('Border handover','محل تحویل در مرز'),row.managed_transport.border_location]] : []),
+        ...(row.managed_transport?.route_note ? [[t('Note','نوټ'),row.managed_transport.route_note]] : []),
         [t('Goods','بار'),row.goods],
         [t('Quantity','مقدار بار'),quantityText(row)],
       ] },
@@ -143,10 +146,10 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
     if (row.managed_transport) {
       const details=row.managed_transport
       if (managed) sections.push({title:t('Foreign vehicle','مشخصات موتر خارجی'),rows:[
-        [t('Border handover','محل تحویل در مرز'),details.border_location],
-        [t('Plate number','نمبر پلیت'),details.foreign_plate],
         [t('Driver name','نام راننده'),details.foreign_driver],
         [t('Mobile','موبایل'),details.foreign_mobile],
+        [t('Plate number','نمبر پلیت'),details.foreign_plate],
+        [t('Province','ولایت'),details.foreign_province],
         [t('Afghan waybill','نمبر بارنامهٔ موتر افغانی'),details.afghan_waybill],
       ]})
       sections.push(...managedStatementSections({...details,domestic},language).filter(section=>section.rows.length))
@@ -235,6 +238,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   const driver = drivers.find(d => d.id === form.driver_id)
   const domestic = form.service_type==='domestic'
   const borderManaged = form.service_type==='managed' && (!editing || !!editing.managed_transport)
+  const splitFinance = borderManaged && (!editing || editing.managed_transport.split_finance)
   const structuredManaged = borderManaged || domestic
   const arrangement = form.service_type==='arrangement'
   const driverPaysCommission = editing ? !!editing.commission_driver_id : form.service_type === 'arrangement'
@@ -267,7 +271,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   function fleetSelect(key, rows, en, fa, display) {
     const selected = form[key]
     return <label><span>{t(en,fa)} *</span>
-      <select required value={selected} onChange={e=>setForm(current=>({...current,[key]:e.target.value}))}>
+      <select required disabled={key==='driver_id' && !!editing?.managed_transport?.commission_receipt} value={selected} onChange={e=>setForm(current=>({...current,[key]:e.target.value}))}>
         <option value="">—</option>
         {selected && !rows.some(row=>row.id===selected) && <option disabled value={selected}>{t('Choose another','انتخاب دوباره')}</option>}
         {rows.map(row=><option key={row.id} value={row.id}>{display(row)}</option>)}
@@ -307,13 +311,17 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
       Object.assign(payload, !structuredManaged && withHandoff ? {handoff_date:handoffDate} :
         {handoff_date:null,handoff_location:null,onward_vehicle_id:null,onward_driver_id:null})
       if (structuredManaged) {
-        if (borderManaged) payload.managed_border=border
-        payload.managed_charges=managedCharges.filter(row=>String(row.amount).trim()!=='')
+        if (borderManaged) {
+          payload.managed_border={...border}
+          if (splitFinance) Object.assign(payload.managed_border,{finance_mode:'split',
+            road_costs:managedCharges.filter(row=>roadChargeKeys.includes(row.key)).map(({key,amount,currency,description})=>({key,amount,currency,description}))})
+        }
+        payload.managed_charges=managedCharges.filter(row=>(!splitFinance || borderChargeKeys.includes(row.key)) && String(row.amount).trim()!=='')
           .map(({key,amount,currency,description})=>({key,amount,currency,description}))
       }
       const key=JSON.stringify(payload);if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()}
       const id=await rpc('save_booking_record',{p_id:editing?.id||null,p_request:request.current.id,p_data:payload,p_expected:editing?.updated_at||null})
-      if ((!editing && arrangement) || Number(payload.received_now)>0) window.dispatchEvent(new Event('pedram:cashbook-changed'))
+      if ((!editing && arrangement) || (splitFinance && border.company_commission && !editing?.managed_transport?.commission_receipt) || Number(payload.received_now)>0) window.dispatchEvent(new Event('pedram:cashbook-changed'))
       const { data, error: readError } = await supabase.from('bookings').select(selection).eq('id',id).single()
       // Saving has committed; a list refresh failure must not invite duplicate submission.
       setOpen(false); setForm(blank)
@@ -327,7 +335,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   return <div className="registry-page bookings-registry">
     <header className="booking-top">
       <div className="booking-title-row">{onBack && <button type="button" className="module-back booking-back" onClick={onBack}><Icon name="back" size={16}/>{t('Back','بازگشت')}</button>}<h1>{t('Bookings','بار نامه')}</h1></div>
-      <button type="button" className="registry-primary booking-add" disabled={!ready||!canBookForBranch} onClick={() => { setEditing(null);request.current=null;setBorder(blankBorder);setManagedCharges(managedDefaults('managed'));setForm({ ...blank, branch_id:branchManager?profile.branch_id:'',booking_date: today() }); setMessage(''); setOpen(true) }}><Plus size={18} aria-hidden="true" />{t('New booking','بار نامه جدید')}</button>
+      <button type="button" className="registry-primary booking-add" disabled={!ready||!canBookForBranch} onClick={() => { setEditing(null);request.current=null;setBorder(blankBorder);setManagedCharges([]);setForm({ ...blank, branch_id:branchManager?profile.branch_id:'',booking_date: today() }); setMessage(''); setOpen(true) }}><Plus size={18} aria-hidden="true" />{t('New booking','بار نامه جدید')}</button>
     </header>
     <div className="booking-filters">
       <div className="booking-top-controls">
@@ -442,7 +450,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
         }))}><option value="">{t('Head office','دفتر مرکزی')}</option>{branches.filter(b=>!b.archived_at||b.id===form.branch_id).map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>}
         <label><span>{t('Booking type','نوع بوکینگ')}</span><select disabled={!!editing?.commission_amount||!!editing?.managed_transport} value={form.service_type} onChange={e => {
           const type=e.target.value
-          setManagedCharges(managedDefaults(type))
+          setManagedCharges(type==='domestic' ? managedDefaults(type) : [])
           setForm({...form,service_type:type,received_now:''})
         }}>
           {Object.entries(bookingTypeLabels).filter(([type])=>type!=='domestic'||editing?.service_type==='domestic').map(([type,label])=><option key={type} value={type}>{t(...label)}</option>)}
@@ -472,16 +480,17 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
           </label>
         </RegistrationSection>
         <RegistrationSection kind="route" tone="blue" title={t('Route','مسیر')} icon={MapPin}>{field('origin','Origin location','محل مبدأ')}{field('destination','Destination location','محل مقصد')}
-        {borderManaged && borderField('border_location','Border handover location','محل تحویل در مرز',{required:true,maxLength:200,wide:true})}
+        {borderManaged && borderField('route_note','Note','نوټ',{maxLength:200,wide:true})}
         {withHandoff && <>
           {field('handoff_location','Transfer location','محل انتقال',{maxLength:200})}
           {field('handoff_date','Transfer date','تاریخ انتقال',{type:'date',value:handoffDate,minDate:departureDate,maxDate:arrivalDate})}
         </>}
         </RegistrationSection>
         {borderManaged&&<RegistrationSection kind="foreign-vehicle" tone="blue" title={t('Foreign vehicle details','مشخصات موتر خارجی')} icon={Truck}>
-          {borderField('foreign_driver','Driver name','نام راننده',{maxLength:200,wide:true})}
+          {borderField('foreign_driver','Driver name','نام راننده',{maxLength:200})}
           {borderField('foreign_mobile','Mobile','موبایل',{type:'tel',maxLength:80})}
           {borderField('foreign_plate','Plate number','نمبر پلیت')}
+          <ProvinceField language={language} value={border.foreign_province} onChange={foreign_province=>setBorder(current=>({...current,foreign_province}))}/>
         </RegistrationSection>}
         {!structuredManaged&&<RegistrationSection kind="finance" tone="purple" title={arrangement?t('Commission and fare','کمیشن و کرایه'):t('Booking finance','کمیسیون بوکینگ')} icon={Package}>{field('commission_amount','Commission amount','مبلغ کمیشن',{type:'number',disabled:!!editing?.commission_amount})}<label><span>{t('Currency','واحد پول')}</span><select disabled={!!editing?.commission_amount} value={form.commission_currency} onChange={e=>setForm({...form,commission_currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>{arrangement&&field('arrangement_fare','Fare','کرایه',{type:'number',required:false})}
         {form.service_type==='managed'&&<>{field('freight_amount','Freight owed by trader','کرایه بار قابل پرداخت توسط تاجر',{type:'number'})}{field('carrier_cost','Vehicle / driver cost owed by trader','مصارف واسطه و راننده قابل پرداخت توسط تاجر',{type:'number'})}<h3 className="booking-section-heading">{t('More expenses owed by trader','مصارف بیشتر قابل پرداخت توسط تاجر')}</h3>{form.other_expenses.map((expense,index)=><div className="wide booking-preview" key={index}><label><span>{t('Expense','مصرف')}</span><input required value={expense.description} onChange={e=>setForm(current=>({...current,other_expenses:current.other_expenses.map((x,i)=>i===index?{...x,description:e.target.value}:x)}))}/></label><label><span>{t('Amount','مقدار')}</span><input required type="number" min="0.01" step="0.01" value={expense.amount} onChange={e=>setForm(current=>({...current,other_expenses:current.other_expenses.map((x,i)=>i===index?{...x,amount:e.target.value}:x)}))}/></label><button type="button" onClick={()=>setForm(current=>({...current,other_expenses:current.other_expenses.filter((_,i)=>i!==index)}))}>{t('Remove','حذف')}</button></div>)}<button type="button" className="registry-secondary" onClick={()=>setForm(current=>({...current,other_expenses:[...current.other_expenses,{description:'',amount:''}]}))}>{t('Add expense','افزودن مصرف')}</button></>}
@@ -502,7 +511,19 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
         {(driver&&!driver.user_id || withHandoff && onwardDrivers.some(d=>d.id===form.onward_driver_id&&!d.user_id))&&<p className="wide booking-help">{t('Link each driver’s login using the key icon in Fleet → Drivers to show the assignment in their portal.','برای نمایش برنامه در درگاه راننده، حساب هر راننده را با آیکن کلید در بخش وسایط ← رانندگان وصل کنید.')}</p>}
         <p className="wide booking-help">{t('Register missing vehicles and drivers in Fleet first. Trader details are saved with this booking; existing trader profiles are not overwritten.','وسایط و رانندگان جدید را ابتدا در بخش وسایط ثبت کنید. مشخصات تاجر با این بوکینگ ذخیره می‌شود؛ مشخصات قبلی تاجر تغییر نمی‌کند.')}</p>
         </RegistrationSection>
-        {structuredManaged&&<RegistrationSection kind="finance" tone="purple" title={t('Booking finance',domestic ? 'مصارف بار نامه' : 'کمیسیون بوکینگ')} icon={Package}>
+        {splitFinance&&<>
+          <RegistrationSection kind="driver-commission" tone="teal" title={t('Company commission','کمیشن شرکت')} icon={Package}>
+            <label><span>{t('Amount from driver','مبلغ از راننده')}</span><input type="number" min="0.01" max="999999999999.99" step="0.01" inputMode="decimal" dir="ltr"
+              disabled={!!editing?.managed_transport?.commission_receipt} value={border.company_commission} onChange={e=>setBorder({...border,company_commission:e.target.value})}/></label>
+            <label><span>{t('Currency','واحد پول')}</span><select disabled={!!editing?.managed_transport?.commission_receipt} value={border.company_currency}
+              onChange={e=>setBorder({...border,company_currency:e.target.value})}>{currencies.map(unit=><option key={unit}>{unit}</option>)}</select></label>
+            <p className="wide booking-help">{t('Enter the amount received. Saving posts Money In.','مبلغ دریافتی را وارد کنید. با ثبت بار نامه، پول در روزنامچه ثبت می‌شود.')}</p>
+          </RegistrationSection>
+          <RegistrationSection kind="trader-charges" tone="purple" title={t('Charges related to trader','مصارف مربوط به تاجر')} icon={Package}>
+            <TraderBookingCharges charges={managedCharges} setCharges={setManagedCharges} language={language}/>
+          </RegistrationSection>
+        </>}
+        {structuredManaged&&!splitFinance&&<RegistrationSection kind="finance" tone="purple" title={t('Booking finance',domestic ? 'مصارف بار نامه' : 'کمیسیون بوکینگ')} icon={Package}>
           <ManagedBookingCharges charges={managedCharges} setCharges={setManagedCharges} language={language}/>
         </RegistrationSection>}
         {withHandoff && <RegistrationSection kind="onward" tone="purple" title={t('Second leg','مرحلهٔ دوم')} icon={ArrowLeftRight}>

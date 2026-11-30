@@ -14,6 +14,8 @@ const messages={
  MANAGED_EXPENSE_ALREADY_PAID:['This expense already has a payment receipt. Refresh the booking details.','این مصرف قبلاً تادیه شده است. جزئیات بار نامه را تازه کنید.'],
  MANAGED_PAYMENT_EXCEEDS_BALANCE:['The recorded payment exceeds the booking charges in this currency.','پرداخت ثبت‌شده از بدهی بار نامه در این واحد پول بیشتر است.'],
  DRIVER_COMMISSION_EXCEEDS_BALANCE:['The amount exceeds the unpaid driver commission. Refresh and check the balance.','مبلغ از کمیسیون باقی‌ماندهٔ راننده بیشتر است. صفحه را تازه کنید و باقی‌مانده را بررسی کنید.'],
+ BOOKING_FINANCE_MODE:['Refresh the app to use the current booking form.','صفحه را تازه کنید تا فورم جدید بار نامه باز شود.'],
+ MANAGED_COMMISSION_LOCKED:['The posted commission and its paying driver are fixed on this booking.','کمیشن ثبت‌شده و رانندهٔ پرداخت‌کننده در این بار نامه قابل تغییر نیست.'],
  COMMISSION_DRIVER_LOCKED:['Reverse the driver commission receipts before changing the assigned payer.','پیش از تغییر رانندهٔ پرداخت‌کننده، رسیدهای کمیسیون او را معکوس کنید.'],
  BOOKING_TYPE_LOCKED:['The booking type is fixed once the commission is recorded.','پس از ثبت کمیسیون، نوع بار نامه قابل تغییر نیست.'],
  BOOKING_PAYMENT_UNAVAILABLE:['This booking is unavailable for that payment. Refresh and choose the correct payer.','این بار نامه برای این پرداخت در دسترس نیست. صفحه را تازه کنید و پرداخت‌کنندهٔ درست را انتخاب کنید.'],

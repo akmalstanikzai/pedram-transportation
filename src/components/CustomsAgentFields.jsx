@@ -1,3 +1,4 @@
+import ProvinceField from './ProvinceField'
 import {customsAgentFields,customsAgentFileTypes,latestCustomsAgentFiles} from '../lib/customsAgentForm'
 import { Files, UserRound } from 'lucide-react'
 import { RegistrationSection, RegistrationUpload } from './RegistrationFields'
@@ -5,7 +6,9 @@ import { RegistrationSection, RegistrationUpload } from './RegistrationFields'
 export default function CustomsAgentFields({language,form,onChange,files,onFilesChange,existing=[],onView}) {
   const t=(en,fa)=>language==='fa'?fa:en
   const previous=latestCustomsAgentFiles(existing)
-  const field=([key,en,fa,limit])=><label key={key}>
+  const field=([key,en,fa,limit])=>key==='province'
+    ? <ProvinceField key={key} language={language} value={form.province} onChange={province=>onChange(current=>({...current,province}))}/>
+    : <label key={key}>
     <span>{t(en,fa)}{['name','phone'].includes(key)?' *':''}</span>
     <input type={key==='phone'?'tel':'text'} required={['name','phone'].includes(key)} maxLength={limit}
       dir={key==='phone'?'ltr':undefined} value={form[key]} onChange={event=>onChange(current=>({...current,[key]:event.target.value}))}/>

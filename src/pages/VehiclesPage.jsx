@@ -1,3 +1,4 @@
+import ProvinceField from '../components/ProvinceField'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, ClipboardList, Plus, RefreshCw, Search, Truck, UserRound, Users, WalletCards } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -238,7 +239,9 @@ function VehicleChoiceField({label,required,language,options,value,custom,onCust
 
 export function VehicleRegistrationFields({language,form,onChange,owners=[],onCreateOwner,capacity,onCapacityChange,typeCustom=false,onTypeCustom,conditionCustom=false,onConditionCustom}) {
  const t=(en,fa)=>language==='fa'?fa:en
- const field=([key,en,fa,required])=><label key={key} className={key==='foreign_plate_number'||key==='notes'?'wide':undefined}>
+ const field=([key,en,fa,required])=>key==='province'
+  ? <ProvinceField key={key} language={language} value={form.province} onChange={province=>onChange({...form,province})}/>
+  : <label key={key} className={key==='foreign_plate_number'||key==='notes'?'wide':undefined}>
   <span>{t(en,fa)}{required?' *':''}</span>
   <input type="text" required={required} value={form[key]??''} onChange={e=>onChange({...form,[key]:e.target.value})}/>
  </label>

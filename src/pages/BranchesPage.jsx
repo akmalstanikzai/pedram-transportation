@@ -1,3 +1,4 @@
+import ProvinceField from '../components/ProvinceField'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Archive, Building2, Ellipsis, Eye, Files, KeyRound, Pencil, Plus, Power, RotateCcw, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -265,7 +266,7 @@ export function BranchDetailsFields({ language, form, update, editing = null, fi
         <RegistrationSection kind="branch" tone="blue" title={text.branchInfo} icon={Building2}>
           <Field label={text.name} required value={form.name} onChange={value => update('name', value)} />
           <Field label={text.code} value={form.code} onChange={value => update('code', value)} />
-          <Field label={text.province} required value={form.province} onChange={value => update('province', value)} />
+          <ProvinceField language={language} required value={form.province} onChange={value => update('province', value)} />
           <Field label={text.city} required value={form.city} onChange={value => update('city', value)} />
           <Field label={text.address} value={form.address} onChange={value => update('address', value)} wide />
         </RegistrationSection>
@@ -275,7 +276,7 @@ export function BranchDetailsFields({ language, form, update, editing = null, fi
           <Field label={text.fatherName} value={form.fatherName} onChange={value => update('fatherName', value)} />
           <Field label={text.managerPhone} required type="tel" value={form.managerPhone} onChange={value => update('managerPhone', value)} />
           <fieldset className="branch-home-address wide"><legend>{text.managerAddress}</legend>
-            <Field label={text.province} value={form.homeProvince} onChange={value => update('homeProvince', value)} />
+            <ProvinceField language={language} value={form.homeProvince} onChange={value => update('homeProvince', value)} />
             <Field label={text.city} value={form.homeDistrict} onChange={value => update('homeDistrict', value)} />
             <Field label={text.village} value={form.homeVillage} onChange={value => update('homeVillage', value)} />
           </fieldset>

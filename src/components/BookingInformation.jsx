@@ -39,6 +39,7 @@ export default function BookingInformation({ row, language, president = false, v
         field('origin','Origin','مبدأ',row.origin),
         field('destination','Destination','مقصد',row.destination),
         field('border','Border handover','محل تحویل در مرز',row.managed_transport?.border_location,optional),
+        field('note','Note','نوټ',row.managed_transport?.route_note,optional),
         field('goods','Goods','بار',row.goods),
         field('quantity','Goods amount','مقدار بار',quantity),
         field('vehicle',row.handoff_date ? 'First vehicle' : 'Vehicle',row.handoff_date ? 'واسطهٔ اول' : 'واسطه',vehicle?.plate_number || row.vehicles?.plate_number),
@@ -73,11 +74,12 @@ export default function BookingInformation({ row, language, president = false, v
     </div>
     {row.managed_transport ? <>
       {managed && <InformationGroup tone="blue" title={t('Foreign vehicle details','مشخصات موتر خارجی')} fields={[
-        field('plate','Plate number','نمبر پلیت',row.managed_transport.foreign_plate),
         field('driver','Driver name','نام راننده',row.managed_transport.foreign_driver),
         field('mobile','Mobile','موبایل',row.managed_transport.foreign_mobile,numeric),
+        field('plate','Plate number','نمبر پلیت',row.managed_transport.foreign_plate),
+        field('province','Province','ولایت',row.managed_transport.foreign_province),
       ]}/>}
-      <ManagedBookingStatement data={{...row.managed_transport,domestic}} language={language} onPayExpense={managed ? onPayExpense : undefined}/>
+      <ManagedBookingStatement data={{...row.managed_transport,domestic}} language={language} onPayExpense={managed && !row.managed_transport.split_finance ? onPayExpense : undefined}/>
     </> : <div className="booking-information-overview">
       <InformationGroup tone="amber" icon={ReceiptText} title={t('Charges','بدهی‌ها')} fields={[
         field('commission','Commission','کمیسیون',money(row.commission_amount),numeric),

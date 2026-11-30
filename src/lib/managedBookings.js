@@ -1,6 +1,12 @@
 import { cents } from './cashbook.js'
 
+export const borderChargeKeys = ['foreign_freight','customs','labour','crane']
+export const roadChargeKeys = ['transfer_form','road_other']
+
 export const managedChargeLabels = {
+  crane: ['Crane unloading','کرینگ'],
+  transfer_form: ['Transfer form','فورم انتقال'],
+  road_other: ['Other road costs','مصارف دیگر'],
   foreign_freight: ['Foreign freight', 'کرایه موتر خارجی'],
   customs: ['Customs', 'گمرک'],
   afghan_freight: ['Afghan freight', 'کرایه موتر افغانی'],
@@ -33,6 +39,7 @@ export function managedBookingTotals(charges, payments = []) {
 export function managedBookingStatement(data, bookingId) {
   const charges = data.charges.filter(row=>row.booking_id===bookingId && !row.voided_at)
   const payments = data.payments.filter(row=>row.booking_id===bookingId)
-  const domestic = data.bookings?.some(row=>row.id===bookingId && row.service_type==='domestic')
-  return { charges, payments, balances: managedBookingTotals(charges,payments), domestic }
+  const booking = data.bookings?.find(row=>row.id===bookingId)
+  return { charges, payments, balances: managedBookingTotals(charges,payments), domestic:booking?.service_type==='domestic',
+    split_finance:booking?.split_finance, road_costs:booking?.road_costs }
 }

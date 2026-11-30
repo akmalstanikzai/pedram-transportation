@@ -1,3 +1,4 @@
+import ProvinceField from './ProvinceField'
 import { Files, MapPin, UserRound } from 'lucide-react'
 import { RegistrationSection, RegistrationUpload } from './RegistrationFields'
 
@@ -22,7 +23,7 @@ export default function DriverRegistrationFields({ language, form, onChange, fil
     </RegistrationSection>
     <RegistrationSection kind="location" tone="teal" title={t('Location', 'موقعیت')} icon={MapPin}>
       <fieldset className="driver-address-row wide" aria-label={t('Address', 'آدرس')}>
-        {field('province', 'Province', 'ولایت')}
+        <ProvinceField language={language} value={form.province} onChange={province=>onChange({...form,province})}/>
         {field('district', 'District', 'ولسوالی')}
         {field('village', 'Village', 'قریه')}
       </fieldset>

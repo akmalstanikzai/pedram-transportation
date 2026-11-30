@@ -1,3 +1,4 @@
+import ProvinceField from './ProvinceField'
 import { employeeFields, employeeFileTypes } from '../lib/employeeSave'
 import { BriefcaseBusiness, Files, UserRound } from 'lucide-react'
 import { RegistrationSection } from './RegistrationFields'
@@ -6,6 +7,7 @@ export default function EmployeeRegistrationFields({language, form, onChange, fi
   const t = (en,fa) => language === 'fa' ? fa : en
   const field = ([key,en,fa]) => {
     const required = key !== 'father_name' && key !== 'occupation'
+    if (key === 'province') return <ProvinceField key={key} language={language} required value={form.province} onChange={province=>onChange(current=>({...current,province}))}/>
     return <label key={key}>
       <span>{t(en,fa)}{required ? ' *' : ''}</span>
       <input required={required} type={key === 'salary' ? 'number' : key === 'phone' ? 'tel' : 'text'}

@@ -359,6 +359,40 @@ try {
   assert.equal(receipts[0].direction,'in')
   assert.equal(receipts[0].driver_id,driver)
   assert.equal(receipts[0].branch_id,branch)
+  await db.exec(await readFile(new URL('202611300002_managed_booking_charges.sql',migrations),'utf8'))
+  await signIn(manager)
+  const borderDate = new Date(Date.parse(today)+32*86400000).toISOString().slice(0,10)
+  const roadCosts = [{key:'transfer_form',amount:'95',currency:'AFN'}]
+  const splitPayload = {...payload,booking_date:borderDate,managed_border:{
+    finance_mode:'split',foreign_driver:'Ahmad',foreign_province:'ننگرهار',company_commission:'150.50',company_currency:'AFN',road_costs:roadCosts,
+  },managed_charges:[{key:'customs',amount:'2000',currency:'AFN'},{key:'crane',amount:'500',currency:'AFN'},
+    {key:'foreign_freight',amount:'250',currency:'USD'}]}
+  await assert.rejects(save({...splitPayload,managed_charges:[{key:'commission',amount:'150',currency:'AFN'}]}),/INVALID_MANAGED_CHARGES/)
+  const splitRequest=uid()
+  const splitId=await save(splitPayload,splitRequest)
+  assert.equal(await save(splitPayload,splitRequest),splitId)
+  const splitStamp=async()=>(await db.query('select updated_at::text from public.bookings where id=$1',[splitId])).rows[0].updated_at
+  const splitDetails=await finance(splitId)
+  assert.equal(splitDetails.foreign_province,'ننگرهار')
+  assert.equal(splitDetails.border_location,null)
+  assert.ok(splitDetails.commission_receipt)
+  await assert.rejects(payExpense(splitDetails.charges[0],branch),/MANAGED_EXPENSE_UNAVAILABLE/)
+  await assert.rejects(save({...splitPayload,managed_border:{...splitPayload.managed_border,company_commission:'100'}},uid(),splitId,await splitStamp()),/MANAGED_COMMISSION_LOCKED/)
+  await save({...splitPayload,managed_border:{...splitPayload.managed_border,route_note:'Unloading at warehouse'}},uid(),splitId,await splitStamp())
+  assert.equal((await finance(splitId)).route_note,'Unloading at warehouse')
+  await db.exec('reset role')
+  const splitCash=(await db.query('select e.amount,e.direction,e.driver_id,e.trader_id,a.branch_id from public.cashbook_entries e join public.cashbook_accounts a on a.id=e.account_id where e.booking_id=$1',[splitId])).rows
+  assert.equal(splitCash.length,1)
+  assert.deepEqual({...splitCash[0],amount:Number(splitCash[0].amount)},{amount:150.50,direction:'in',driver_id:driver,trader_id:null,branch_id:branch})
+  await signIn(president)
+  assert.deepEqual((await finance(splitId)).balances,[{currency:'AFN',charged:2500,paid:0},{currency:'USD',charged:250,paid:0}])
+  await call('receive_trader_booking_payment',[uid(),trader,splitId,'AFN',1000,today])
+  await signIn(traderUser)
+  const splitPortal=await call('trader_portal_statement')
+  assert.deepEqual(splitPortal.bookings.find(row=>row.id===splitId).road_costs,roadCosts)
+  assert.equal(splitPortal.charges.filter(row=>row.booking_id===splitId).length,3)
+  assert.equal(splitPortal.payments.filter(row=>row.booking_id===splitId).length,1)
+  console.log('Managed transport passed: optional note, driver commission, recoverable border charges, direct road costs and trader installment.')
   console.log('Trader payments passed: booking allocation, extra-charge installments, reversal, receipt visibility and role isolation.')
   console.log('Company overview and expenses passed: one receipt per request, branch isolation, partial payment, corrections and reversal.')
   console.log('Managed bookings passed: structured charges, one fleet pair, mixed currencies, installments, expense receipts, reversals and role isolation.')

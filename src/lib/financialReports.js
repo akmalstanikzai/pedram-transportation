@@ -7,23 +7,33 @@ import { managedChargeLabel } from './managedBookings.js'
 const translate = language => (en, fa) => language === 'fa' ? fa : en
 export const reportMoney = (amount, currency) => `${(amount / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
 
-export function managedStatementSections({ charges, balances, payments, domestic }, language) {
+export function managedStatementSections({ charges, balances, payments, domestic, split_finance, company_commission, company_currency, road_costs }, language) {
   const t = (en,fa) => language === 'fa' ? fa : en
   const amount = (value,currency) => reportMoney(cents(value),currency)
+  const showPaidDate = !domestic && !split_finance
   return [
+    ...(company_commission ? [{
+      key:'commission', title:t('Company commission','کمیشن شرکت'), headers:[t('Payer','پرداخت‌کننده'),t('Amount','مبلغ')],
+      widths:[60,40], numeric:[1], rows:[[t('Driver','راننده'),amount(company_commission,company_currency)]],
+    }] : []),
     { key:'balances', title:t('Balance by currency','باقی‌مانده به تفکیک واحد پول'),
       headers:[t('Currency','واحد'),t('Total charged','کل بدهی'),t('Paid by trader','پرداخت تاجر'),t('Remaining','باقی‌مانده')],
       widths:[16,28,28,28], numeric:[1,2,3], rows:(balances??[]).map(row=>[
         row.currency,amount(row.charged,row.currency),amount(row.paid,row.currency),reportMoney(bookingDue(row.charged,row.paid),row.currency),
       ]),
     },
-    { key:'charges', title:t('Booking charges',domestic ? 'مصارف بار نامه' : 'مصارف و کمیشن'),
-      headers:[t('Charge','نوع مصرف'),t('Amount','مبلغ'),...(domestic ? [] : [t('Expense paid on','تاریخ تادیهٔ مصرف')])],
-      widths:domestic ? [65,35] : [43,30,27], numeric:[1], rows:charges.map(row=>[
+    { key:'charges', title:split_finance ? t('Trader owes Pedram','تاجر به پدرام می‌پردازد') : t('Booking charges',domestic ? 'مصارف بار نامه' : 'مصارف و کمیشن'),
+      headers:[t('Charge','نوع مصرف'),t('Amount','مبلغ'),...(showPaidDate ? [t('Expense paid on','تاریخ تادیهٔ مصرف')] : [])],
+      widths:showPaidDate ? [43,30,27] : [65,35], numeric:[1], rows:charges.map(row=>[
         managedChargeLabel(row,language),amount(row.amount,row.currency),
-        ...(domestic ? [] : [row.paid_on ? formatSolarHijri(row.paid_on) : '—']),
+        ...(showPaidDate ? [row.paid_on ? formatSolarHijri(row.paid_on) : '—'] : []),
       ]),
     },
+    ...(road_costs?.length ? [{
+      key:'road', title:t('Trader pays driver','تاجر به راننده می‌پردازد'),
+      headers:[t('Charge','نوع مصرف'),t('Amount','مبلغ')], widths:[65,35], numeric:[1],
+      rows:road_costs.map(row=>[[managedChargeLabel(row,language),row.description].filter(Boolean).join(' · '),amount(row.amount,row.currency)]),
+    }] : []),
     ...(payments ? [{
       key:'payments', title:t('Trader payments','پرداخت‌های تاجر'),
       headers:[t('Date / receipt','تاریخ / رسید'),t('Details','تفصیلات'),t('Amount','مبلغ')],
