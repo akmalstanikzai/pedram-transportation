@@ -101,7 +101,9 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
   }
   async function changeStatus(row,status){if(busy)return;setBusy(true);setMessage('');try{await rpc('change_booking_status',{p_id:row.id,p_status:status,p_request:crypto.randomUUID(),p_expected:row.updated_at});setCancelRow(null);setHandoffRow(null);await load()}catch(e){setMessage(explain(e,language))}finally{setBusy(false)}}
   async function printBooking(row) {
-    const contacts = (name, phone, address) => [name, phone, address].filter(Boolean).join(' · ')
+    const contactFields = (name, phone, address) => [
+      [t('Name','نام'),name], [t('Mobile','موبایل'),phone], [t('Address','آدرس'),address],
+    ]
     const vehicle = vehicles.find(item => item.id === row.vehicle_id)
     const driver = drivers.find(item => item.id === row.driver_id)
     const branch = branches.find(item => item.id === row.branch_id)
@@ -120,26 +122,43 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
           [t('Second driver accepted','قبول رانندهٔ دوم'),row.onward_driver_accepted_at],[t('Second driver reported delivery','گزارش تحویل رانندهٔ دوم'),row.onward_driver_delivered_at],
         ].filter(([,value])=>value).map(([label,value])=>[label,formatSolarHijri(kabulISODate(new Date(value)))]),
         [t('Service','خدمات'),t(...bookingTypeLabels[row.service_type])],
-        [t('Office','دفتر'),branch ? contacts(branch.name,branch.phone,branch.address) : row.branch_id ? '—' : t('Head office','دفتر مرکزی')],
+        [t('Office','دفتر'),branch?.name || (!row.branch_id ? t('Head office','دفتر مرکزی') : '—')],
+        ...(branch?.phone ? [[t('Office phone','شماره دفتر'),branch.phone]] : []),
+        ...(branch?.address ? [[t('Office address','آدرس دفتر'),branch.address]] : []),
+      ] },
+      { title:t('Route','مسیر'), rows:[
         [t('Origin','مبدأ'),row.origin],
         [t('Destination','مقصد'),row.destination],
         ...(row.managed_transport?.border_location ? [[t('Border handover','محل تحویل در مرز'),row.managed_transport.border_location]] : []),
         ...(row.managed_transport?.route_note ? [[t('Note','نوټ'),row.managed_transport.route_note]] : []),
-        [t('Goods','بار'),row.goods],
+      ] },
+      { title:t('Goods','معلومات بار'), rows:[
+        [t('Goods description','نوع بار'),row.goods],
         [t('Quantity','مقدار بار'),quantityText(row)],
       ] },
-      { title: t('Contacts and fleet','تماس‌ها و وسایط'), rows: [
-        [t('Trader','تاجر'),contacts(`${row.trader_first_name || ''} ${row.trader_last_name || ''}`.trim() || row.traders?.full_name,row.trader_phone || row.traders?.phone,row.trader_address)],
-        ...((managed || row.sender_name || row.sender_phone || row.sender_address) ? [
-          [t('Sender','فرستنده'),contacts(row.sender_name,row.sender_phone,row.sender_address)],
-        ] : []),
-        ...(managed || domestic || row.receiver_name || row.receiver_phone || row.receiver_address ? [[t('Receiver','گیرنده'),contacts(row.receiver_name,row.receiver_phone,row.receiver_address)]] : []),
-        [t('Vehicle','واسطه'),contacts(vehicle?.plate_number || row.vehicles?.plate_number,vehicle?.vehicle_type,domestic ? null : vehicle?.foreign_plate_number)],
-        [t('Driver','راننده'),contacts(driver?.full_name || row.drivers?.full_name,driver?.phone)],
-        ...[[t('Father name','نام پدر'),driver?.father_name],[t('Driver address','آدرس راننده'),driver?.address],
-          [t('Vehicle province','ولایت موتر'),vehicle?.province],[t('Model / color','مادل / رنگ'),contacts(vehicle?.model,vehicle?.color)],
-          [t('Owner','مالک'),contacts(vehicle?.vehicle_owners?.full_name,vehicle?.vehicle_owners?.phone)],
+      { title:t('Trader','تاجر'), rows:contactFields(
+        [row.trader_first_name,row.trader_last_name].filter(Boolean).join(' ') || row.traders?.full_name,
+        row.trader_phone || row.traders?.phone,row.trader_address,
+      ) },
+      ...(managed || row.sender_name || row.sender_phone || row.sender_address ? [
+        { title:t('Sender','فرستنده'), rows:contactFields(row.sender_name,row.sender_phone,row.sender_address) },
+      ] : []),
+      ...(managed || domestic || row.receiver_name || row.receiver_phone || row.receiver_address ? [
+        { title:t('Receiver','گیرنده'), rows:contactFields(row.receiver_name,row.receiver_phone,row.receiver_address) },
+      ] : []),
+      { title:t('Vehicle','مشخصات واسطه'), rows:[
+        [t('Plate number','نمبر پلیت'),vehicle?.plate_number || row.vehicles?.plate_number],
+        [t('Vehicle type','نوع واسطه'),vehicle?.vehicle_type],
+        ...[
+          [t('Foreign plate','پلیت خارجی'),domestic ? null : vehicle?.foreign_plate_number],
+          [t('Province','ولایت'),vehicle?.province], [t('Model','ماډل'),vehicle?.model],
+          [t('Color','رنگ'),vehicle?.color], [t('Owner','مالک'),vehicle?.vehicle_owners?.full_name],
+          [t('Owner phone','موبایل مالک'),vehicle?.vehicle_owners?.phone],
         ].filter(([,value])=>value),
+      ] },
+      { title:t('Driver','مشخصات راننده'), rows:[
+        ...contactFields(driver?.full_name || row.drivers?.full_name,driver?.phone,driver?.address),
+        ...(driver?.father_name ? [[t('Father name','نام پدر'),driver.father_name]] : []),
       ] },
     ]
     if (row.handoff_date) sections.push({ title: t('Truck handoff','انتقال بار به واسطهٔ دوم'), rows: [

@@ -31,6 +31,13 @@
 .a4 .arrangement dd { flex:1; border-bottom:1px dotted #647585; }
 .a4 .arrangement h2 { border-bottom:1px solid #bacbd7; }
 .a4 .booking-sheet .report-credit { margin-top:3mm; color:#526577; border-color:#a7b4bf; }
+@media print {
+  .a4 .booking-sheet { font-size:9.5pt; line-height:1.25; }
+  .a4 .booking-sheet .report-section { margin-top:1mm; }
+  .a4 .booking-sheet .report-section h2 { padding:.5mm 1.5mm; }
+  .a4 .booking-sheet .report-section :is(dt,dd,td,th) { padding:.55mm 1.4mm; }
+  .a4 .booking-sheet .report-section:has(.booking-print-fields) { break-inside:avoid; }
+}
 @media screen and (max-width:650px) {
   .a4 .booking-sheet .company { font-size:12pt; }
   .a4 .booking-sheet .booking-print-fields { grid-template-columns:1fr; }
