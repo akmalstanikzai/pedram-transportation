@@ -21,6 +21,22 @@ export function bookingBalances({ bookings, charges, payments }, currency) {
   })
 }
 
+export function groupBookingActivity(bookings, activity, language) {
+  const groups = new Map()
+  const numbers = new Map(bookings.map(row=>[row.id,row.number]))
+  for (const row of activity) {
+    const id = row.booking_id || ''
+    if (!groups.has(id)) {
+      const number = numbers.get(id) ?? row.booking_number
+      const title = id ? (language==='fa' ? 'بار نامه' : 'Booking') + (number ? ' #'+number : '')
+        : language==='fa' ? 'سایر معاملات' : 'Other transactions'
+      groups.set(id,{id,title,rows:[]})
+    }
+    groups.get(id).rows.push(row)
+  }
+  return [...groups.values()]
+}
+
 export function extraChargeBalances({charges,payments}, currency) {
   const received = new Map()
   for (const payment of payments) {

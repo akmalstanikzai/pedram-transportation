@@ -392,6 +392,47 @@ try {
   assert.deepEqual(splitPortal.bookings.find(row=>row.id===splitId).road_costs,roadCosts)
   assert.equal(splitPortal.charges.filter(row=>row.booking_id===splitId).length,3)
   assert.equal(splitPortal.payments.filter(row=>row.booking_id===splitId).length,1)
+  await db.exec('reset role')
+  await db.exec(await readFile(new URL('202612010001_booking_expense_payments.sql',migrations),'utf8'))
+  await signIn(manager)
+  const saveExpenses = (data,request=uid(),id=null,stamp=null)=>call('save_booking_with_expenses',[id,request,data,stamp])
+  const newBorder = {...splitPayload.managed_border,expense_posting:'on_save'}
+  await saveExpenses({...splitPayload,managed_border:newBorder},uid(),splitId,await splitStamp())
+  assert.ok((await finance(splitId)).charges.every(row=>!row.has_receipt))
+  const keys=['foreign_freight','customs','crane','labour','transfer_form','road_other']
+  const newCharges=keys.map((key,i)=>({key,amount:String(i+1),currency:i===0?'USD':'AFN',...(key==='road_other'?{description:'Storage'}:{})}))
+  const newBooking={...splitPayload,booking_date:new Date(Date.parse(today)+36*86400000).toISOString().slice(0,10),
+    managed_border:{...newBorder,road_costs:newCharges.map(row=>({...row,amount:'500'}))},managed_charges:newCharges}
+  const newRequest=uid()
+  const paidBooking=await saveExpenses(newBooking,newRequest)
+  assert.equal(await saveExpenses(newBooking,newRequest),paidBooking)
+  const paidDetails=await finance(paidBooking)
+  assert.equal(paidDetails.road_costs.length,6)
+  assert.ok(paidDetails.charges.length===6 && paidDetails.charges.every(row=>row.paid_on && row.receipt_number))
+  const paidStamp=async()=>(await db.query('select updated_at::text from public.bookings where id=$1',[paidBooking])).rows[0].updated_at
+  await saveExpenses(newBooking,uid(),paidBooking,await paidStamp())
+  await assert.rejects(saveExpenses({...newBooking,managed_charges:newCharges.slice(1)},uid(),paidBooking,await paidStamp()),/MANAGED_EXPENSE_LOCKED/)
+  await db.exec('reset role')
+  const expenseRows=(await db.query("select e.amount,e.trader_id,a.branch_id from public.cashbook_entries e join public.cashbook_accounts a on a.id=e.account_id where booking_id=$1 and direction='out'",[paidBooking])).rows
+  assert.equal(expenseRows.length,6)
+  assert.ok(expenseRows.every(row=>row.trader_id===null && row.branch_id===branch))
+  await signIn(president)
+  assert.deepEqual((await finance(paidBooking)).balances,[{currency:'AFN',charged:20,paid:0},{currency:'USD',charged:1,paid:0}])
+  await call('receive_trader_booking_payment',[uid(),trader,paidBooking,'AFN',5,today])
+  const printedMovements=await call('booking_print_payments',[paidBooking])
+  assert.equal(printedMovements.filter(e=>e.direction==='out').length,6)
+  assert.equal(printedMovements.filter(e=>e.direction==='in').length,2)
+  await signIn(otherManager)
+  assert.deepEqual(await call('booking_print_payments',[paidBooking]),[])
+  await signIn(traderUser)
+  assert.deepEqual(await call('booking_print_payments',[paidBooking]),[])
+  for (const [role,statement,args] of [[president,'trader_account_statement',[trader]],[traderUser,'trader_portal_statement',[]]]) {
+    await signIn(role)
+    const ledger=await call(statement,args)
+    assert.equal(ledger.charges.filter(row=>row.booking_id===paidBooking && row.expense_receipt).length,6)
+    assert.deepEqual(ledger.payments.filter(row=>row.booking_id===paidBooking).map(row=>[row.direction,row.amount]),[['in',5]])
+  }
+  console.log('Booking expenses passed: both payers, matched receipts, installments, historical edits and retries.')
   console.log('Managed transport passed: optional note, driver commission, recoverable border charges, direct road costs and trader installment.')
   console.log('Trader payments passed: booking allocation, extra-charge installments, reversal, receipt visibility and role isolation.')
   console.log('Company overview and expenses passed: one receipt per request, branch isolation, partial payment, corrections and reversal.')

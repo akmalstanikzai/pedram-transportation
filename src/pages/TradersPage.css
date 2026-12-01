@@ -53,3 +53,8 @@
   .trader-account-form .solar-date-popover { position: fixed; inset-inline: 12px; top: 50%; width: auto; max-width: 340px; margin-inline: auto; transform: translateY(-50%); }
 }
 @media (max-width: 360px) { .traders-archive span { display: none; } }
+.account-booking { margin:6px 0; padding:6px 8px; border:1px solid #c4d9e6; border-radius:7px; background:white; }
+.account-booking summary { cursor:pointer; padding:5px 0; color:#214e70; font-weight:700; overflow-wrap:anywhere; }
+.account-booking summary > * { margin-inline-end:8px; }
+.account-booking summary small { font-weight:500; }
+.account-booking[open] summary { margin-bottom:6px; border-bottom:1px solid #d6e2eb; }

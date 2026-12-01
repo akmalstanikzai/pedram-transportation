@@ -1,12 +1,11 @@
 import { cents } from './cashbook.js'
 
-export const borderChargeKeys = ['foreign_freight','customs','labour','crane']
-export const roadChargeKeys = ['transfer_form','road_other']
+export const bookingExpenseKeys = ['foreign_freight','customs','labour','crane','transfer_form','road_other']
 
 export const managedChargeLabels = {
   crane: ['Crane unloading','کرینگ'],
   transfer_form: ['Transfer form','فورم انتقال'],
-  road_other: ['Other road costs','مصارف دیگر'],
+  road_other: ['Other expenses','مصارف دیگر'],
   foreign_freight: ['Foreign freight', 'کرایه موتر خارجی'],
   customs: ['Customs', 'گمرک'],
   afghan_freight: ['Afghan freight', 'کرایه موتر افغانی'],
@@ -17,7 +16,9 @@ export const managedChargeLabels = {
 }
 
 export function managedChargeLabel(charge, language) {
-  return managedChargeLabels[charge.key ?? charge.managed_charge_key]?.[language === 'fa' ? 1 : 0] ?? charge.description
+  const key = charge.key ?? charge.managed_charge_key
+  if (key==='road_other' && charge.description && charge.description!=='مصارف دیگر') return charge.description
+  return managedChargeLabels[key]?.[language === 'fa' ? 1 : 0] ?? charge.description
 }
 
 export function managedBookingTotals(charges, payments = []) {

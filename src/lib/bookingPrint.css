@@ -1,0 +1,38 @@
+.a4 .booking-sheet { border:1.5pt solid #325675; border-radius:3mm; padding:3mm; color:#17283b; }
+.a4 .booking-sheet header { padding:3mm; margin:0; gap:4mm; border-bottom:2pt solid #1c4770; }
+.a4 .booking-sheet .company { color:#173e68; font-size:16pt; font-weight:800; }
+.a4 .booking-sheet h1 { color:#842c39; font-size:13pt; }
+.a4 .booking-sheet .logo { width:18mm; height:16mm; }
+.booking-truck { display:none; }
+.a4 .managed { font-size:9.5pt; line-height:1.3; }
+.a4 .managed header { background:#e4eef7; padding:2mm; }
+.a4 .managed .report-section { margin-top:1.3mm; }
+.a4 .managed .report-section h2 { padding:.65mm 1.5mm; }
+.a4 .managed .report-section :is(dt,dd,td,th) { padding:.65mm 1.4mm; }
+.a4 .managed header .booking-truck { height:18mm; }
+.a4 .managed .booking-truck { display:block; width:31%; height:23mm; margin-inline-start:auto; object-fit:cover; object-position:center; border-radius:2mm; }
+.a4 .booking-sheet .a4-report { position:relative; isolation:isolate; }
+.a4 .booking-sheet .a4-report::before { content:''; position:absolute; z-index:-1; inset:0; background:var(--company-mark) center/44% auto no-repeat; opacity:.055; }
+.a4 .booking-sheet .report-section { border:none; padding:0; margin:2mm 0 0; }
+.a4 .booking-sheet h2 { margin:0; font-size:10pt; color:#173e68; padding:1mm 2mm; }
+.a4 .managed h2 { background:#d5e5f1; border:1px solid #68869e; border-bottom:0; }
+.booking-print-fields { margin:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.booking-print-fields > div { display:grid; grid-template-columns:minmax(0,.65fr) minmax(0,1fr); break-inside:avoid; align-items:stretch; }
+.booking-print-fields dt, .booking-print-fields dd { padding:1mm 1.5mm; margin:0; overflow-wrap:anywhere; }
+.booking-print-fields dt { font-weight:bold; color:#234866; }
+.a4 .managed .booking-print-fields { border-block-start:1px solid #8fa2b3; border-inline-start:1px solid #8fa2b3; }
+.a4 .managed .booking-print-fields > div { border-block-end:1px solid #8fa2b3; border-inline-end:1px solid #8fa2b3; }
+.a4 .managed dt { background:#f0f5f8; border-inline-end:1px solid #b9c9d5; }
+.a4 .booking-sheet th { color:#1c4363; background:#e7eff5; }
+.a4 .booking-sheet th, .a4 .booking-sheet td { padding:1mm 2mm; border-color:#8fa2b3; }
+.a4 .arrangement { width:270mm; border:1.5pt solid #243c52; }
+.a4 .arrangement .booking-print-fields { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1mm 3mm; }
+.a4 .arrangement .booking-print-fields > div { display:flex; align-items:baseline; gap:1mm; }
+.a4 .arrangement dd { flex:1; border-bottom:1px dotted #647585; }
+.a4 .arrangement h2 { border-bottom:1px solid #bacbd7; }
+.a4 .booking-sheet .report-credit { margin-top:3mm; color:#526577; border-color:#a7b4bf; }
+@media screen and (max-width:650px) {
+  .a4 .booking-sheet .company { font-size:12pt; }
+  .a4 .booking-sheet .booking-print-fields { grid-template-columns:1fr; }
+  .a4 .booking-sheet header { gap:1mm; }
+}

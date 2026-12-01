@@ -1,6 +1,6 @@
 import { cents, kabulToday } from './cashbook.js'
 import { formatSolarHijri } from './solarHijri.js'
-import { bookingBalances, extraChargeBalances, traderBalance } from './traderAccounts.js'
+import { bookingBalances, extraChargeBalances, groupBookingActivity, traderBalance } from './traderAccounts.js'
 import { bookingDue } from './bookingFinance.js'
 import { managedChargeLabel } from './managedBookings.js'
 
@@ -10,7 +10,7 @@ export const reportMoney = (amount, currency) => `${(amount / 100).toLocaleStrin
 export function managedStatementSections({ charges, balances, payments, domestic, split_finance, company_commission, company_currency, road_costs }, language) {
   const t = (en,fa) => language === 'fa' ? fa : en
   const amount = (value,currency) => reportMoney(cents(value),currency)
-  const showPaidDate = !domestic && !split_finance
+  const showPaidDate = !domestic && (!split_finance || charges.some(row=>row.paid_on))
   return [
     ...(company_commission ? [{
       key:'commission', title:t('Company commission','کمیشن شرکت'), headers:[t('Payer','پرداخت‌کننده'),t('Amount','مبلغ')],
@@ -26,13 +26,13 @@ export function managedStatementSections({ charges, balances, payments, domestic
       headers:[t('Charge','نوع مصرف'),t('Amount','مبلغ'),...(showPaidDate ? [t('Expense paid on','تاریخ تادیهٔ مصرف')] : [])],
       widths:showPaidDate ? [43,30,27] : [65,35], numeric:[1], rows:charges.map(row=>[
         managedChargeLabel(row,language),amount(row.amount,row.currency),
-        ...(showPaidDate ? [row.paid_on ? formatSolarHijri(row.paid_on) : '—'] : []),
+        ...(showPaidDate ? [row.paid_on ? [formatSolarHijri(row.paid_on),(row.receipt_number || row.expense_receipt) && '#'+(row.receipt_number || row.expense_receipt)].filter(Boolean).join(' · ') : '—'] : []),
       ]),
     },
     ...(road_costs?.length ? [{
       key:'road', title:t('Trader pays driver','تاجر به راننده می‌پردازد'),
       headers:[t('Charge','نوع مصرف'),t('Amount','مبلغ')], widths:[65,35], numeric:[1],
-      rows:road_costs.map(row=>[[managedChargeLabel(row,language),row.description].filter(Boolean).join(' · '),amount(row.amount,row.currency)]),
+      rows:road_costs.map(row=>[managedChargeLabel(row,language),amount(row.amount,row.currency)]),
     }] : []),
     ...(payments ? [{
       key:'payments', title:t('Trader payments','پرداخت‌های تاجر'),
@@ -121,7 +121,7 @@ export function traderPortalStatement({ data, currency, language }) {
       ...(extras.length ? [{title:t('Extra charges','بدهی‌های اضافی'),
         headers:[t('Description','شرح'),t('Charge','بدهی'),t('Received','دریافتی'),t('Remaining','باقی‌مانده')],
         widths:[40,20,20,20],numeric:[1,2,3],rows:extras.map(row=>[row.description,money(row.charged),money(row.paid),money(row.remaining)])}] : []),
-      { title: t('Account activity', 'معاملات حساب'), headers: [t('Date', 'تاریخ'), t('Description', 'شرح'), t('Charge', 'بدهی'), t('Payment', 'پرداخت')], widths: [16, 44, 20, 20], numeric: [2, 3], rows: history.length ? history.map(row => [formatSolarHijri(row.date), [row.description,row.receipt_number && `${t('Receipt','رسید')} #${row.receipt_number}`,row.voided_at && t('Cancelled','لغوشده')].filter(Boolean).join(' · '), row.type === 'charge' ? money(cents(row.amount)) : '', row.type === 'payment' ? money((row.direction === 'in' ? 1 : -1) * cents(row.amount)) : '']) : [['', t('No account activity yet.', 'هنوز معامله‌ای ثبت نشده است.'), '', '']] },
+      ...groupBookingActivity(data.bookings,history,language).map(group=>({ title: group.title, headers: [t('Date', 'تاریخ'), t('Description', 'شرح'), t('Charge', 'بدهی'), t('Payment', 'پرداخت')], widths: [16, 44, 20, 20], numeric: [2, 3], rows: group.rows.map(row => [formatSolarHijri(row.date), [row.description,row.expense_receipt && t('Pedram expense receipt','رسید مصرف پدرام')+' #'+row.expense_receipt,row.receipt_number && `${t('Receipt','رسید')} #${row.receipt_number}`,row.voided_at && t('Cancelled','لغوشده')].filter(Boolean).join(' · '), row.type === 'charge' ? money(cents(row.amount)) : '', row.type === 'payment' ? money((row.direction === 'in' ? 1 : -1) * cents(row.amount)) : '']) })),
     ], note: t('Cancelled charges are shown for history and excluded from totals. Refunds reduce net payments.', 'بدهی‌های لغوشده در تاریخچه نمایش داده شده و در مجموع حساب نمی‌شوند. بازپرداخت‌ها از پرداخت خالص کم می‌شوند.'),
   }
 }

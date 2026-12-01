@@ -1,3 +1,4 @@
+import bookingPrintStyles from './bookingPrint.css?inline'
 import dariFontUrl from '@fontsource-variable/vazirmatn/files/vazirmatn-arabic-wght-normal.woff2?url'
 import { createReceiptImages } from './receiptImage.js'
 import { receiptSections, PRINT_CREDIT } from './receiptLayout.js'
@@ -55,14 +56,14 @@ const printStyles = `
   }
 `
 
-export function printRecord({ language, title, subtitle, sections, note }) {
-  const printWindow = window.open('', '_blank')
+export function printRecord({ language, title, subtitle, sections, note, bookingLayout, printWindow = window.open('', '_blank') }) {
   if (!printWindow) return false
   printWindow.opener = null
   const doc = printWindow.document, dari = language === 'fa'
   const android = /Android/i.test(window.navigator?.userAgent || '')
   const t = (en,fa) => dari ? fa : en
   const company = t('Pedram International Transport','شرکت ترانسپورتی بین‌المللی پدرام')
+  const booking = ['arrangement','managed'].includes(bookingLayout)
   const report = {language,title,subtitle,sections,note,company}
   doc.documentElement.lang = dari ? 'fa' : 'en'
   doc.documentElement.dir = dari ? 'rtl' : 'ltr'
@@ -77,6 +78,7 @@ export function printRecord({ language, title, subtitle, sections, note }) {
   const viewport = append(doc.head,'meta'); viewport.name = 'viewport'; viewport.content = 'width=device-width, initial-scale=1'
   const fontUrl = new URL(dariFontUrl,window.location.href).href
   append(doc.head,'style',`@font-face { font-family: "Pedram Print"; src: url("${fontUrl}") format("woff2"); font-weight: 100 900; font-display: block; }\n${printStyles}`)
+  if (booking) append(doc.head,'style',bookingPrintStyles)
   const paperStyle = append(doc.head,'style')
   const toolbar = append(doc.body,'div',null,'print-toolbar')
   const button = append(toolbar,'button',t('Print / Save PDF','چاپ / ذخیره PDF'))
@@ -86,8 +88,9 @@ export function printRecord({ language, title, subtitle, sections, note }) {
   for (const [value,en,fa] of [['80','80 mm receipt','رسید 80 میلی‌متر'],['58','58 mm receipt','رسید 58 میلی‌متر'],['a4','A4 / PDF','A4 / PDF']]) {
     const option = append(paperSelect,'option',t(en,fa)); option.value = value
   }
-  let paper = '80'
-  try { const saved = window.localStorage.getItem('pedram-print-paper'); if (['80','58','a4'].includes(saved)) paper = saved } catch { /* Printing also works when browser storage is unavailable. */ }
+  let paper = booking ? 'a4' : '80'
+  const preference = booking ? 'pedram-booking-print-paper' : 'pedram-print-paper'
+  try { const saved = window.localStorage.getItem(preference); if (['80','58','a4'].includes(saved)) paper = saved } catch { /* Printing also works when browser storage is unavailable. */ }
   paperSelect.value = paper
   const cleanterButton = android
     ? append(toolbar,'button',t('Print receipt (Cleanter)','چاپ رسید (Cleanter)')) : null
@@ -96,16 +99,32 @@ export function printRecord({ language, title, subtitle, sections, note }) {
   const imageLinks = append(toolbar,'div',null,'image-links')
   const status = append(toolbar,'p'); status.setAttribute('role','status')
   const document = append(doc.body,'main',null,'document')
+  if (booking) document.className += ' booking-sheet '+bookingLayout
   const header = append(document,'header')
   const logo = append(header,'img',null,'logo'); logo.alt = 'Pedram'
   logo.src = new URL(`${import.meta.env.BASE_URL}pedram-logo.jpeg`,window.location.href).href
   const heading = append(header,'div')
   append(heading,'div',company,'company'); append(heading,'h1',title)
   if (subtitle) append(heading,'p',subtitle,'subtitle')
+  if (booking) {
+    document.style.setProperty('--company-mark','url("'+logo.src+'")')
+    if (bookingLayout==='managed') {
+      const truck=append(header,'img',null,'booking-truck')
+      truck.alt=''; truck.src=new URL(import.meta.env.BASE_URL+'login-pedram-truck.webp',window.location.href).href
+    }
+  }
   const a4 = append(document,'div',null,'a4-report')
   for (const section of sections) {
     const group = append(a4,'section',null,'report-section')
     if (section.title) append(group,'h2',section.title)
+    if (booking && !section.headers) {
+      const fields=append(group,'dl',null,'booking-print-fields')
+      for (const [label,value] of section.rows) {
+        const pair=append(fields,'div')
+        append(pair,'dt',label); append(pair,'dd',value==null || value==='' ? '—' : value)
+      }
+      continue
+    }
     const table = append(group,'table',null,section.headers ? '' : 'details')
     if (section.widths) { const columns = append(table,'colgroup'); section.widths.forEach(width => { append(columns,'col').style.width = `${width}%` }) }
     if (section.headers) {
@@ -155,7 +174,7 @@ export function printRecord({ language, title, subtitle, sections, note }) {
     document.style.setProperty('--receipt-width',`${paper === '58' ? 58 : 80}mm`)
     imageButton.disabled = paper === 'a4' || receiptBusy
     if (cleanterButton) cleanterButton.disabled = receiptBusy
-    if (paper === 'a4') paperStyle.textContent = '@page { size: A4; margin: 13mm; }'
+    if (paper === 'a4') paperStyle.textContent = bookingLayout==='arrangement' ? '@page { size: A4 landscape; margin: 10mm; }' : '@page { size: A4; margin: 13mm; }'
     // Android's print service supplies the roll sheet size. A shorter explicit
     // CSS page is vertically centered inside that sheet by Chrome, wasting paper.
     else if (android) paperStyle.textContent = '@page { size: auto; margin: 0; }'
@@ -172,7 +191,7 @@ export function printRecord({ language, title, subtitle, sections, note }) {
   applyPaper()
   paperSelect.onchange = () => {
     paper = ['80','58','a4'].includes(paperSelect.value) ? paperSelect.value : '80'
-    try { window.localStorage.setItem('pedram-print-paper',paper) } catch { /* Preference only. */ }
+    try { window.localStorage.setItem(preference,paper) } catch { /* Preference only. */ }
     imageUrls.splice(0).forEach(url => printWindow.URL.revokeObjectURL(url)); imageLinks.textContent = ''; status.textContent = ''
     applyPaper()
   }
@@ -228,7 +247,7 @@ export function printRecord({ language, title, subtitle, sections, note }) {
     // A receipt action should still work when the preview was set to A4/PDF.
     if (paper === 'a4') {
       paper = '80'; paperSelect.value = paper; applyPaper()
-      try { window.localStorage.setItem('pedram-print-paper',paper) } catch { /* Preference only. */ }
+      try { window.localStorage.setItem(preference,paper) } catch { /* Preference only. */ }
     }
     receiptBusy = true
     const selectedPaper = paper

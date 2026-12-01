@@ -268,3 +268,6 @@
   .booking-card-header h3 { grid-area: name; }
   .booking-card-header .status-pill { grid-area: status; }
 }
+.booking-charge-group[data-payer="pedram"] { background:#edf7f1; border-color:#b4d5c3; }
+.booking-charge-group[data-payer="driver"] { background:#eff4fb; border-color:#bdcfdf; }
+.booking-charge-group > small { color:#425566; }

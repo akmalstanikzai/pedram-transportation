@@ -15,7 +15,7 @@ import ProvinceField from '../components/ProvinceField'
 import TraderBookingCharges from '../components/TraderBookingCharges'
 import ManagedBookingCharges from '../components/ManagedBookingCharges'
 import { managedStatementSections } from '../lib/financialReports'
-import { managedChargeLabel, borderChargeKeys, roadChargeKeys } from '../lib/managedBookings'
+import { managedChargeLabel } from '../lib/managedBookings'
 import { useBulkSelection } from '../components/BulkSelection'
 import Icon from '../components/Icon'
 import { RegistrationSection } from '../components/RegistrationFields'
@@ -96,11 +96,11 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
     setForm({...Object.fromEntries(Object.keys(blank).map(key=>[key,row[key]??blank[key]])),quantity_unit:row.quantity_unit||(row.volume_m3?'m3':'tons'),quantity_amount:row.quantity_amount||row.weight_tons||row.volume_m3||'',received_now:''})
     setBorder(Object.fromEntries(Object.entries(blankBorder).map(([key,fallback])=>[key,row.managed_transport?.[key]??fallback])))
     const charges=row.managed_transport?.charges??[]
-    setManagedCharges(row.managed_transport?.split_finance ? [...charges,...row.managed_transport.road_costs] : [...managedDefaults(row.service_type).map(line=>charges.find(charge=>charge.key===line.key)??line),...charges.filter(charge=>charge.key.startsWith('other:'))])
+    setManagedCharges(row.managed_transport?.split_finance ? [...charges.map(line=>({...line,payer:'pedram'})),...row.managed_transport.road_costs.map(line=>({...line,payer:'driver'}))] : [...managedDefaults(row.service_type).map(line=>charges.find(charge=>charge.key===line.key)??line),...charges.filter(charge=>charge.key.startsWith('other:'))])
     setMessage('');setOpen(true)
   }
   async function changeStatus(row,status){if(busy)return;setBusy(true);setMessage('');try{await rpc('change_booking_status',{p_id:row.id,p_status:status,p_request:crypto.randomUUID(),p_expected:row.updated_at});setCancelRow(null);setHandoffRow(null);await load()}catch(e){setMessage(explain(e,language))}finally{setBusy(false)}}
-  function printBooking(row) {
+  async function printBooking(row) {
     const contacts = (name, phone, address) => [name, phone, address].filter(Boolean).join(' · ')
     const vehicle = vehicles.find(item => item.id === row.vehicle_id)
     const driver = drivers.find(item => item.id === row.driver_id)
@@ -116,6 +116,9 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
           [t('Arrival date','تاریخ رسیدن'),formatSolarHijri(row.arrival_date || row.departure_date || row.booking_date)],
         ]),
         [t('Status','وضعیت'),statuses[row.status]],
+        ...[[t('Driver accepted','قبول راننده'),row.driver_accepted_at],[t('Driver reported delivery','گزارش تحویل راننده'),row.driver_delivered_at],
+          [t('Second driver accepted','قبول رانندهٔ دوم'),row.onward_driver_accepted_at],[t('Second driver reported delivery','گزارش تحویل رانندهٔ دوم'),row.onward_driver_delivered_at],
+        ].filter(([,value])=>value).map(([label,value])=>[label,formatSolarHijri(kabulISODate(new Date(value)))]),
         [t('Service','خدمات'),t(...bookingTypeLabels[row.service_type])],
         [t('Office','دفتر'),branch ? contacts(branch.name,branch.phone,branch.address) : row.branch_id ? '—' : t('Head office','دفتر مرکزی')],
         [t('Origin','مبدأ'),row.origin],
@@ -127,12 +130,16 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
       ] },
       { title: t('Contacts and fleet','تماس‌ها و وسایط'), rows: [
         [t('Trader','تاجر'),contacts(`${row.trader_first_name || ''} ${row.trader_last_name || ''}`.trim() || row.traders?.full_name,row.trader_phone || row.traders?.phone,row.trader_address)],
-        ...(managed ? [
+        ...((managed || row.sender_name || row.sender_phone || row.sender_address) ? [
           [t('Sender','فرستنده'),contacts(row.sender_name,row.sender_phone,row.sender_address)],
         ] : []),
-        ...(managed || domestic ? [[t('Receiver','گیرنده'),contacts(row.receiver_name,row.receiver_phone,row.receiver_address)]] : []),
+        ...(managed || domestic || row.receiver_name || row.receiver_phone || row.receiver_address ? [[t('Receiver','گیرنده'),contacts(row.receiver_name,row.receiver_phone,row.receiver_address)]] : []),
         [t('Vehicle','واسطه'),contacts(vehicle?.plate_number || row.vehicles?.plate_number,vehicle?.vehicle_type,domestic ? null : vehicle?.foreign_plate_number)],
         [t('Driver','راننده'),contacts(driver?.full_name || row.drivers?.full_name,driver?.phone)],
+        ...[[t('Father name','نام پدر'),driver?.father_name],[t('Driver address','آدرس راننده'),driver?.address],
+          [t('Vehicle province','ولایت موتر'),vehicle?.province],[t('Model / color','مادل / رنگ'),contacts(vehicle?.model,vehicle?.color)],
+          [t('Owner','مالک'),contacts(vehicle?.vehicle_owners?.full_name,vehicle?.vehicle_owners?.phone)],
+        ].filter(([,value])=>value),
       ] },
     ]
     if (row.handoff_date) sections.push({ title: t('Truck handoff','انتقال بار به واسطهٔ دوم'), rows: [
@@ -169,11 +176,27 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
       )
       sections.push({ title: t('Booking charges','بدهی بوکینگ'), rows: charges })
     }
-    const printed = printRecord({
+    const preview = window.open('', '_blank')
+    if (!preview) { setMessage(t('Allow pop-ups to print this confirmation.','برای چاپ تأییدیه، پنجرهٔ جدید را اجازه دهید.')); return }
+    preview.opener = null
+    preview.document.body.textContent=t('Preparing booking…','در حال آماده‌سازی بار نامه…')
+    try {
+      const entries=await rpc('booking_print_payments',{p_booking:row.id})
+      if (entries.length) sections.push({
+        title:t('Cashbook receipts','رسیدهای روزنامچه'), headers:[t('Date / receipt','تاریخ / رسید'),t('Details','تفصیلات'),t('Money In','پول آمد'),t('Money Out','پول رفت')],
+        widths:[22,38,20,20], numeric:[2,3], rows:entries.map(entry=>[
+          formatSolarHijri(entry.date)+' · #'+entry.receipt,entry.description,
+          entry.direction==='in'?money(entry.amount,entry.currency):'—',entry.direction==='out'?money(entry.amount,entry.currency):'—',
+        ]),
+      })
+    } catch (error) { preview.close(); setMessage(explain(error,language)); return }
+    if (preview.closed) return
+    preview.document.body.textContent=''
+    const printed = printRecord({printWindow:preview,
       language,
-      title: `${t('Booking confirmation', 'تأییدیه بوکینگ')} #${row.booking_number}`,
+      bookingLayout:row.service_type==='arrangement' ? 'arrangement' : 'managed',
+      title: `${t(...bookingTypeLabels[row.service_type])} · #${row.booking_number}`,
       sections,
-      note: `${t('Printed on','تاریخ چاپ')} ${formatSolarHijri(kabulToday())}`,
     })
     if (!printed) setMessage(t('Allow pop-ups to print this confirmation.', 'برای چاپ تأییدیه، پنجرهٔ جدید را اجازه دهید.'))
   }
@@ -313,15 +336,15 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
       if (structuredManaged) {
         if (borderManaged) {
           payload.managed_border={...border}
-          if (splitFinance) Object.assign(payload.managed_border,{finance_mode:'split',
-            road_costs:managedCharges.filter(row=>roadChargeKeys.includes(row.key)).map(({key,amount,currency,description})=>({key,amount,currency,description}))})
+          if (splitFinance) Object.assign(payload.managed_border,{finance_mode:'split',expense_posting:'on_save',
+            road_costs:managedCharges.filter(row=>row.payer==='driver').map(({key,amount,currency,description})=>({key,amount,currency,description}))})
         }
-        payload.managed_charges=managedCharges.filter(row=>(!splitFinance || borderChargeKeys.includes(row.key)) && String(row.amount).trim()!=='')
+        payload.managed_charges=managedCharges.filter(row=>(!splitFinance || row.payer==='pedram') && String(row.amount).trim()!=='')
           .map(({key,amount,currency,description})=>({key,amount,currency,description}))
       }
       const key=JSON.stringify(payload);if(request.current?.key!==key)request.current={key,id:crypto.randomUUID()}
-      const id=await rpc('save_booking_record',{p_id:editing?.id||null,p_request:request.current.id,p_data:payload,p_expected:editing?.updated_at||null})
-      if ((!editing && arrangement) || (splitFinance && border.company_commission && !editing?.managed_transport?.commission_receipt) || Number(payload.received_now)>0) window.dispatchEvent(new Event('pedram:cashbook-changed'))
+      const id=await rpc(splitFinance?'save_booking_with_expenses':'save_booking_record',{p_id:editing?.id||null,p_request:request.current.id,p_data:payload,p_expected:editing?.updated_at||null})
+      if ((!editing && arrangement) || (splitFinance && (payload.managed_charges.length || border.company_commission)) || Number(payload.received_now)>0) window.dispatchEvent(new Event('pedram:cashbook-changed'))
       const { data, error: readError } = await supabase.from('bookings').select(selection).eq('id',id).single()
       // Saving has committed; a list refresh failure must not invite duplicate submission.
       setOpen(false); setForm(blank)
@@ -519,7 +542,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
               onChange={e=>setBorder({...border,company_currency:e.target.value})}>{currencies.map(unit=><option key={unit}>{unit}</option>)}</select></label>
             <p className="wide booking-help">{t('Enter the amount received. Saving posts Money In.','مبلغ دریافتی را وارد کنید. با ثبت بار نامه، پول در روزنامچه ثبت می‌شود.')}</p>
           </RegistrationSection>
-          <RegistrationSection kind="trader-charges" tone="purple" title={t('Charges related to trader','مصارف مربوط به تاجر')} icon={Package}>
+          <RegistrationSection kind="trader-charges" tone="purple" title={t('Booking expenses','مصارف بار نامه')} icon={Package}>
             <TraderBookingCharges charges={managedCharges} setCharges={setManagedCharges} language={language}/>
           </RegistrationSection>
         </>}

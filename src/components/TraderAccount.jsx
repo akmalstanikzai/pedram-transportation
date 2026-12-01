@@ -3,8 +3,9 @@ import { ArrowDownLeft, Ellipsis, Plus, Printer, Trash2 } from 'lucide-react'
 import { allRows, cents, currencies, kabulToday } from '../lib/cashbook'
 import { supabase } from '../lib/supabase'
 import { rpc, explain } from '../lib/operations'
-import { bookingBalances, extraChargeBalances, traderBalance } from '../lib/traderAccounts'
-import { managedChargeLabel } from '../lib/managedBookings'
+import { bookingBalances, extraChargeBalances, groupBookingActivity, traderBalance } from '../lib/traderAccounts'
+import ManagedBookingStatement from './ManagedBookingStatement'
+import { managedBookingStatement, managedChargeLabel } from '../lib/managedBookings'
 import { printRecord } from '../lib/recordExports'
 import { IconButton, Modal } from './RecordTools'
 import CompactTable from './CompactTable'
@@ -42,8 +43,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   })} ${currency}`
   const totals = data && traderBalance(data.charges, data.payments, currency)
-  const bookings = data ? bookingBalances(data, currency).filter(row =>
-    row.charged || row.paid || (!row.managed_transport && (!row.currency || row.currency===currency))) : []
+  const bookings = data ? bookingBalances(data, currency) : []
   const accountOptions = branches.filter(branch => !branch.archived_at && (!trader.branch_id || branch.id === trader.branch_id)
     && (!account || branch.id===account))
   const adminAvailable = !trader.branch_id && (!account || account==='admin')
@@ -75,7 +75,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
   ]
   const historyCells = row => [
     formatSolarHijri(row.date),
-    [managedChargeLabel(row,language),row.receipt_number && `${t('Receipt','رسید')} #${row.receipt_number}`,
+    [managedChargeLabel(row,language),row.expense_receipt && t('Pedram expense receipt','رسید مصرف پدرام')+' #'+row.expense_receipt,row.receipt_number && `${t('Receipt','رسید')} #${row.receipt_number}`,
       row.voided_at && t('Cancelled','لغوشده')].filter(Boolean).join(' · '),
     row.type === 'charge' ? money(cents(row.amount)) : '—',
     row.type === 'payment' ? money((row.direction === 'in' ? 1 : -1) * cents(row.amount)) : '—',
@@ -155,7 +155,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
         ...(extras.length ? [{title:t('Extra charges','بدهی‌های اضافی'),
           headers:[t('Description','شرح'),t('Charge','بدهی'),t('Received','دریافتی'),t('Remaining','باقی‌مانده')],
           rows:extras.map(row=>[row.description,money(row.charged),money(row.paid),money(row.remaining)])}] : []),
-        { title: t('Account history','تاریخچه حساب'), headers: historyHeaders, rows: history.map(historyCells) },
+        ...groupBookingActivity(bookings,history,language).map(group=>({title:group.title,headers:historyHeaders,rows:group.rows.map(historyCells)})),
       ],
     })) setError(t('Allow pop-ups to print this statement.','برای چاپ صورت حساب، پنجرهٔ جدید را اجازه دهید.'))
   }
@@ -227,26 +227,14 @@ export default function TraderAccount({ trader, language, account, initialCurren
       </form>}
       <section className="trader-account-block trader-bookings-block">
       <h3>{t('Bookings','بار نامه‌ها')}</h3>
-      <CompactTable label={t('Bookings','بوکینگ‌ها')} columns={[
-        { label: t('Booking / route','بوکینگ / مسیر') },
-        { label: t('Charge / paid','بدهی / پرداخت'), width: '29%' },
-        { label: t('Remaining','باقی‌مانده'), width: '26%' },
-      ]}>
-        {bookings.map(row => {
-          const [date, number, route, charge, paid, remaining] = bookingCells(row)
-          return <tr key={row.id}>
-            <th scope="row"><strong><bdi>{number}</bdi></strong> · <bdi>{date}</bdi><small>{route}</small></th>
-            <td><bdi dir="ltr">{charge}</bdi><small>{t('Received','دریافتی')} · <bdi dir="ltr">{paid}</bdi></small></td>
-            <td><strong><bdi dir="ltr">{remaining}</bdi></strong>
-              {!trader.archived_at && canReceiveFor(row) && <button type="button" className="registry-secondary trader-booking-receive"
-                disabled={busy || !!mode} onClick={()=>start('payment',row)}>
-                <ArrowDownLeft size={14} aria-hidden="true"/>{t('Receive payment','دریافت پول')}
-              </button>}
-            </td>
-          </tr>
-        })}
-        {!bookings.length && <tr><td colSpan={3}>{t('No bookings for this currency.','برای این واحد پول بوکینگ نیست.')}</td></tr>}
-      </CompactTable>
+      {bookings.map(row=><details className="account-booking" key={row.id}>
+        <summary><bdi>#{row.number}</bdi><span>{row.origin} → {row.destination}</span><small>{formatSolarHijri(row.date)}</small></summary>
+        <ManagedBookingStatement language={language} data={managedBookingStatement(data,row.id)}/>
+        {!trader.archived_at && canReceiveFor(row) && <button type="button" className="registry-secondary trader-booking-receive" disabled={busy||!!mode} onClick={()=>start('payment',row)}>
+          <ArrowDownLeft size={14}/>{t('Receive payment','دریافت پول')} · {currency}</button>}
+      </details>)}
+      {!bookings.length && <p>{t('No bookings yet.','هنوز بار نامه ثبت نشده است.')}</p>}
+
       </section>
       {!!extras.length && <section className="trader-account-block trader-extras-block">
         <h3>{t('Extra charges','بدهی‌های اضافی')}</h3>
@@ -255,12 +243,14 @@ export default function TraderAccount({ trader, language, account, initialCurren
       </section>}
       <section className="trader-account-block trader-history-block">
       <h3>{t('Account history','تاریخچه حساب')}</h3>
-      <CompactTable label={t('Account history','تاریخچه حساب')} columns={[
+      {!history.length && <p>{t('No account entries yet.','هنوز معامله‌ای در حساب ثبت نشده است.')}</p>}
+      {groupBookingActivity(bookings,history,language).map(group=><details className="account-booking" key={group.id}><summary>{group.title}</summary>
+      <CompactTable label={group.title} columns={[
         { label: t('Date / description','تاریخ / شرح') },
         { label: t('Charge','بدهی'), width: '24%' },
         { label: t('Paid','پرداخت'), width: '24%' },
       ]}>
-        {history.map(row => {
+        {group.rows.map(row => {
           const [date, description, charge, paid] = historyCells(row)
           return <tr key={`${row.type}-${row.id}`} className={row.voided_at ? 'trader-voided' : ''}>
             <th scope="row"><bdi>{date}</bdi><small>{description}</small>
@@ -270,8 +260,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
             <td><bdi>{charge}</bdi></td><td><bdi>{paid}</bdi></td>
           </tr>
         })}
-        {!history.length && <tr><td colSpan={3}>{t('No account entries yet.','هنوز معامله‌ای در حساب ثبت نشده است.')}</td></tr>}
-      </CompactTable>
+      </CompactTable></details>)}
       </section>
     </>}
     {voiding && <Modal title={t('Cancel charge','لغو بدهی')} busy={busy} onClose={() => setVoiding(null)}>

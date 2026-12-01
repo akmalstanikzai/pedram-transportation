@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowRight, ClipboardList, ContactRound, Printer, ReceiptText, RefreshCw, WalletCards } from 'lucide-react'
 import { rpc, explain } from '../lib/operations'
 import { currencies, cents } from '../lib/cashbook'
-import { bookingBalances, extraChargeBalances, traderBalance } from '../lib/traderAccounts'
+import { bookingBalances, extraChargeBalances, groupBookingActivity, traderBalance } from '../lib/traderAccounts'
 import { bookingTypeLabels } from '../lib/bookingFinance'
 import { managedBookingStatement, managedChargeLabel } from '../lib/managedBookings'
 import { formatSolarHijri } from '../lib/solarHijri'
@@ -16,7 +16,7 @@ import { IconButton, Modal } from '../components/RecordTools'
 export default function TraderPortalPage({language}){
  const t=(en,fa)=>language==='fa'?fa:en
  const [printError,setPrintError]=useState('')
- const [view,setView]=useState('activity')
+ const [view,setView]=useState('bookings')
  const [selectedBooking,setSelectedBooking]=useState(null)
  const [data,setData]=useState(null),[currency,setCurrency]=useState('AFN'),[loading,setLoading]=useState(true),[error,setError]=useState('')
  const load=useCallback(async()=>{setLoading(true);setError('');try{setData(await rpc('trader_portal_statement',{}))}catch(e){setError(explain(e,language))}finally{setLoading(false)}},[language])
@@ -26,7 +26,6 @@ export default function TraderPortalPage({language}){
  const bookingMoney=(value,unit)=>`${Number(value||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ${unit||'AFN'}`
  const history=data?[...data.charges.filter(row=>row.currency===currency).map(row=>({...row,date:row.date,type:'charge'})),...data.payments.filter(row=>row.currency===currency).map(row=>({...row,type:row.direction==='in'?'payment':'refund'}))].sort((a,b)=>b.date.localeCompare(a.date)):[]
  const bookings = data ? bookingBalances(data, currency)
-   .filter(row => !row.currency || row.currency === currency || row.charged || row.paid)
    .sort((a,b) => b.date.localeCompare(a.date) || b.number-a.number) : []
  const extras = data ? extraChargeBalances(data,currency).sort((a,b)=>b.date.localeCompare(a.date)) : []
  const bookingNumbers = new Map(data?.bookings.map(row=>[row.id,row.number]) ?? [])
@@ -65,15 +64,18 @@ export default function TraderPortalPage({language}){
        <button type="button" aria-pressed={view==='extras'} onClick={()=>setView('extras')}>{t('Extra charges','بدهی‌های اضافی')}</button>
      </nav>
      {view==='activity' ? <section className="trader-portal-section" aria-label={t('Account activity','معاملات حساب')}>
-       <CompactTable label={t('Account activity','معاملات حساب')} columns={[
+       {!history.length && <p>{t('No account activity yet.','هنوز معامله‌ای ثبت نشده است.')}</p>}
+       {groupBookingActivity(data.bookings,history,language).map(group=><section key={group.id}><h3>{group.title}</h3>
+       <CompactTable label={group.title} columns={[
          {label:t('Date','تاریخ'),width:'23%'}, {label:t('Details','تفصیلات')}, {label:t('Amount','مبلغ'),width:'30%'},
        ]}>
-         {history.map(row=><tr key={`${row.type}-${row.id}`}>
+         {group.rows.map(row=><tr key={`${row.type}-${row.id}`}>
            <th scope="row"><bdi dir="ltr">{formatSolarHijri(row.date)}</bdi></th>
            <td>{row.managed_charge_key ? managedChargeLabel(row,language) : row.description}
              {row.voided_at && <small>{t('Cancelled','لغوشده')}</small>}
              {row.extra_charge_id && <small>{t('Extra charge payment','پرداخت بدهی اضافی')}</small>}
              {bookingNumbers.has(row.booking_id) && <small>{t('Booking','بار نامه')} <bdi>#{bookingNumbers.get(row.booking_id)}</bdi></small>}
+             {row.expense_receipt && <small>{t('Pedram expense receipt','رسید مصرف پدرام')} #{row.expense_receipt}</small>}
              {row.receipt_number && <small>{t('Receipt','رسید')} <bdi>#{row.receipt_number}</bdi></small>}
            </td>
            <td data-transaction={row.type}>
@@ -81,8 +83,7 @@ export default function TraderPortalPage({language}){
              <small>{row.type==='charge'?t('Charge','بدهی'):row.type==='refund'?t('Refund','بازپرداخت'):t('Payment','پرداخت')}</small>
            </td>
          </tr>)}
-         {!history.length&&<tr><td colSpan={3}>{t('No account activity yet.','هنوز معامله‌ای ثبت نشده است.')}</td></tr>}
-       </CompactTable>
+       </CompactTable></section>)}
      </section> : view==='extras' ? <section className="trader-portal-section" aria-label={t('Extra charges','بدهی‌های اضافی')}>
        <TraderExtraCharges rows={extras} language={language} money={money}/>
      </section> : <section className="trader-portal-section" data-bookings aria-label={t('My bookings','بار نامه‌های من')}>
@@ -95,8 +96,8 @@ export default function TraderPortalPage({language}){
              {bookingTypeLabels[row.service_type] && <small>{t(...bookingTypeLabels[row.service_type])}</small>}
            </th>
            <td><strong className="trader-portal-route"><bdi>{row.origin}</bdi><ArrowRight size={12} aria-hidden="true" /><bdi>{row.destination}</bdi></strong><small>{row.goods}{row.quantity&&` · ${row.quantity}`}</small>
-             {row.managed_transport&&<button type="button" className="registry-secondary trader-booking-statement-button"
-               onClick={()=>{setPrintError('');setSelectedBooking(row.id)}}>{t('View statement','مشاهده صورت حساب')}</button>}
+             <button type="button" className="registry-secondary trader-booking-statement-button"
+               onClick={()=>{setPrintError('');setSelectedBooking(row.id)}}>{t('View statement','مشاهده صورت حساب')}</button>
              {row.commission!=null&&<details className="booking-contact-details"><summary>{t('Charges','بدهی‌ها')}</summary>
                <small>{t('Commission','کمیسیون')} · <bdi>{bookingMoney(row.commission,row.currency)}</bdi></small>
                {row.freight!=null&&<small>{t('Freight','کرایه بار')} · <bdi>{bookingMoney(row.freight,row.currency)}</bdi></small>}
