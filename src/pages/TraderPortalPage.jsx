@@ -53,15 +53,15 @@ export default function TraderPortalPage({language}){
        <button type="button" className="registry-secondary" disabled={loading||!!error} onClick={printStatement}><Printer size={17} aria-hidden="true" />{t('Print / Save PDF','چاپ / ذخیره PDF')}</button>
      </div>
      <dl className="trader-portal-balances">
-       <div data-balance="charge"><dt>{t('Total charges','مجموع بدهی')}</dt><dd><bdi dir="ltr">{money(totals.charged)}</bdi></dd></div>
+       <div data-balance="charge"><dt>{t('Total charges','مجموع قابل پرداخت')}</dt><dd><bdi dir="ltr">{money(totals.charged)}</bdi></dd></div>
        <div data-balance="paid"><dt>{t('Paid (net)','پرداخت خالص')}</dt><dd><bdi dir="ltr">{money(totals.received)}</bdi></dd></div>
-       <div data-balance="owed"><dt>{t('Amount you owe','باقی‌مانده شما')}</dt><dd><bdi dir="ltr">{money(totals.owed)}</bdi></dd></div>
+       <div data-balance="owed"><dt>{t('Amount you owe','باقی‌مانده')}</dt><dd><bdi dir="ltr">{money(totals.owed)}</bdi></dd></div>
        <div data-balance="credit"><dt>{t('Your credit','طلب شما')}</dt><dd><bdi dir="ltr">{money(totals.credit)}</bdi></dd></div>
      </dl>
      <nav className="role-view-switch" aria-label={t('My account','حساب من')}>
        <button type="button" aria-pressed={view==='activity'} onClick={()=>setView('activity')}><ReceiptText size={17} aria-hidden="true" />{t('Account activity','معاملات حساب')}</button>
        <button type="button" aria-pressed={view==='bookings'} onClick={()=>setView('bookings')}><ClipboardList size={17} aria-hidden="true" />{t('My bookings','بار نامه‌های من')}</button>
-       <button type="button" aria-pressed={view==='extras'} onClick={()=>setView('extras')}>{t('Extra charges','بدهی‌های اضافی')}</button>
+       <button type="button" aria-pressed={view==='extras'} onClick={()=>setView('extras')}>{t('Extra charges','مصارف اضافی')}</button>
      </nav>
      {view==='activity' ? <section className="trader-portal-section" aria-label={t('Account activity','معاملات حساب')}>
        {!history.length && <p>{t('No account activity yet.','هنوز معامله‌ای ثبت نشده است.')}</p>}
@@ -73,23 +73,23 @@ export default function TraderPortalPage({language}){
            <th scope="row"><bdi dir="ltr">{formatSolarHijri(row.date)}</bdi></th>
            <td>{row.managed_charge_key ? managedChargeLabel(row,language) : row.description}
              {row.voided_at && <small>{t('Cancelled','لغوشده')}</small>}
-             {row.extra_charge_id && <small>{t('Extra charge payment','پرداخت بدهی اضافی')}</small>}
+             {row.extra_charge_id && <small>{t('Extra charge payment','پرداخت مصرف اضافی')}</small>}
              {bookingNumbers.has(row.booking_id) && <small>{t('Booking','بار نامه')} <bdi>#{bookingNumbers.get(row.booking_id)}</bdi></small>}
              {row.expense_receipt && <small>{t('Pedram expense receipt','رسید مصرف پدرام')} #{row.expense_receipt}</small>}
              {row.receipt_number && <small>{t('Receipt','رسید')} <bdi>#{row.receipt_number}</bdi></small>}
            </td>
            <td data-transaction={row.type}>
              <strong><bdi dir="ltr">{money((row.type==='refund'?-1:1)*cents(row.amount))}</bdi></strong>
-             <small>{row.type==='charge'?t('Charge','بدهی'):row.type==='refund'?t('Refund','بازپرداخت'):t('Payment','پرداخت')}</small>
+             <small>{row.type==='charge'?t('Charge','قابل پرداخت'):row.type==='refund'?t('Refund','بازپرداخت'):t('Payment','پرداخت')}</small>
            </td>
          </tr>)}
        </CompactTable></section>)}
-     </section> : view==='extras' ? <section className="trader-portal-section" aria-label={t('Extra charges','بدهی‌های اضافی')}>
+     </section> : view==='extras' ? <section className="trader-portal-section" aria-label={t('Extra charges','مصارف اضافی')}>
        <TraderExtraCharges rows={extras} language={language} money={money}/>
      </section> : <section className="trader-portal-section" data-bookings aria-label={t('My bookings','بار نامه‌های من')}>
        <CompactTable label={t('My bookings','بار نامه‌های من')} columns={[
          {label:t('Booking / date','بار نامه / تاریخ'),width:'24%'}, {label:t('Route / goods','مسیر / بار')},
-         {label:t('Charges / paid','بدهی / پرداخت'),width:'27%'},
+         {label:t('Charges / paid','قابل پرداخت / پرداخت'),width:'27%'},
        ]}>
          {bookings.map(row=><tr key={row.id}>
            <th scope="row"><bdi dir="ltr">#{row.number}</bdi><small><bdi dir="ltr">{formatSolarHijri(row.date)}</bdi></small><small>{statuses[row.status] || row.status}</small>
@@ -98,7 +98,7 @@ export default function TraderPortalPage({language}){
            <td><strong className="trader-portal-route"><bdi>{row.origin}</bdi><ArrowRight size={12} aria-hidden="true" /><bdi>{row.destination}</bdi></strong><small>{row.goods}{row.quantity&&` · ${row.quantity}`}</small>
              <button type="button" className="registry-secondary trader-booking-statement-button"
                onClick={()=>{setPrintError('');setSelectedBooking(row.id)}}>{t('View statement','مشاهده صورت حساب')}</button>
-             {row.commission!=null&&<details className="booking-contact-details"><summary>{t('Charges','بدهی‌ها')}</summary>
+             {row.commission!=null&&<details className="booking-contact-details"><summary>{t('Charges','مبالغ قابل پرداخت')}</summary>
                <small>{t('Commission','کمیسیون')} · <bdi>{bookingMoney(row.commission,row.currency)}</bdi></small>
                {row.freight!=null&&<small>{t('Freight','کرایه بار')} · <bdi>{bookingMoney(row.freight,row.currency)}</bdi></small>}
                {row.vehicle_cost!=null&&<small>{t('Vehicle / driver','واسطه و راننده')} · <bdi>{bookingMoney(row.vehicle_cost,row.currency)}</bdi></small>}

@@ -4,10 +4,10 @@ import CompactTable from './CompactTable'
 
 export default function TraderExtraCharges({rows,language,money,onReceive,canReceive,disabled}) {
   const t = (en,fa)=>language==='fa' ? fa : en
-  const title = t('Extra charges','بدهی‌های اضافی')
+  const title = t('Extra charges','مصارف اضافی')
   return <CompactTable label={title} columns={[
-    {label:t('Extra charge','بدهی اضافی')},
-    {label:t('Charged / received','بدهی / دریافتی'),width:'29%'},
+    {label:t('Extra charge','مصرف اضافی')},
+    {label:t('Charged / received','قابل پرداخت / دریافتی'),width:'29%'},
     {label:t('Remaining','باقی‌مانده'),width:'26%'},
   ]}>
     {rows.map(row=><tr key={row.id}>
@@ -20,6 +20,6 @@ export default function TraderExtraCharges({rows,language,money,onReceive,canRec
         </button>}
       </td>
     </tr>)}
-    {!rows.length && <tr><td colSpan={3}>{t('No extra charges for this currency.','برای این واحد پول بدهی اضافی ثبت نشده است.')}</td></tr>}
+    {!rows.length && <tr><td colSpan={3}>{t('No extra charges for this currency.','برای این واحد پول مصرف اضافی ثبت نشده است.')}</td></tr>}
   </CompactTable>
 }

@@ -81,7 +81,7 @@ export default function BookingInformation({ row, language, president = false, v
       ]}/>}
       <ManagedBookingStatement data={{...row.managed_transport,domestic}} language={language} onPayExpense={managed && !row.managed_transport.split_finance ? onPayExpense : undefined}/>
     </> : <div className="booking-information-overview">
-      <InformationGroup tone="amber" icon={ReceiptText} title={t('Charges','بدهی‌ها')} fields={[
+      <InformationGroup tone="amber" icon={ReceiptText} title={t('Charges','مبالغ قابل پرداخت')} fields={[
         field('commission','Commission','کمیسیون',money(row.commission_amount),numeric),
         ...(row.commission_driver_id ? [field('payer','Commission payer','پرداخت‌کنندهٔ کمیسیون',driver?.full_name || t('Driver','راننده'))] : []),
         field('freight','Freight','کرایه بار',hasValue(row.freight_amount) ? money(row.freight_amount) : null,{ ...numeric,...optional }),
@@ -89,7 +89,7 @@ export default function BookingInformation({ row, language, president = false, v
         field('expenses','Other expenses','مصارف دیگر',expenses.length ? <ul className="booking-information-expenses">{expenses.map((expense,index) => <li key={index}><span>{expense.description}</span><bdi dir="ltr">{money(expense.amount)}</bdi></li>)}</ul> : null,{ ...optional,wide:true }),
       ]}/>
       {president && <InformationGroup tone="sage" icon={Wallet} title={t('Payment summary','خلاصه پرداخت')} fields={[
-        field('total','Total owed','مجموع بدهی',money(row.charged),numeric),
+        field('total','Total owed','مجموع قابل پرداخت',money(row.charged),numeric),
         field('paid','Paid','پرداخت‌شده',money(row.paid),numeric),
         field('remaining','Remaining owed','باقی‌مانده قابل پرداخت',hasValue(row.charged) && hasValue(row.paid) ? money(bookingDue(row.charged,row.paid)/100) : '—',{ ...numeric,wide:true }),
       ]}/>}

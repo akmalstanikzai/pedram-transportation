@@ -189,11 +189,11 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
         ...(row.other_expenses || []).map(item => [item.description,amount(item.amount)]),
       )
       if (president && row.charged != null) charges.push(
-        [t('Total charges','مجموع بدهی'),amount(row.charged)],
+        [t('Total charges','مجموع قابل پرداخت'),amount(row.charged)],
         [t('Paid (net)','پرداخت خالص'),amount(row.paid)],
         [t('Remaining owed','باقی‌مانده قابل پرداخت'),amount(bookingDue(row.charged,row.paid)/100)],
       )
-      sections.push({ title: t('Booking charges','بدهی بوکینگ'), rows: charges })
+      sections.push({ title: t('Booking charges','مبالغ قابل پرداخت بار نامه'), rows: charges })
     }
     const preview = window.open('', '_blank')
     if (!preview) { setMessage(t('Allow pop-ups to print this confirmation.','برای چاپ تأییدیه، پنجرهٔ جدید را اجازه دهید.')); return }
@@ -338,7 +338,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
     }
     if (!form.quantity_amount || Number(form.quantity_amount)<=0) { setMessage(t('Enter a positive goods amount.','مقدار بار را بیشتر از صفر وارد کنید.')); return }
     if (!structuredManaged && (!form.commission_amount || Number(form.commission_amount)<=0)) { setMessage(t('Enter the commission amount.','مقدار کمیسیون را وارد کنید.')); return }
-    if (Number(form.received_now||0)<0 || Number(form.received_now||0)>bookingTotal(form)/100) { setMessage(t('Amount received now must not exceed the total owed.','مبلغ دریافتی فعلی نباید از مجموع بدهی بیشتر باشد.')); return }
+    if (Number(form.received_now||0)<0 || Number(form.received_now||0)>bookingTotal(form)/100) { setMessage(t('Amount received now must not exceed the total owed.','مبلغ دریافتی فعلی نباید از مجموع قابل پرداخت بیشتر باشد.')); return }
     setBusy(true); setMessage('')
     try {
       const payload = Object.fromEntries(Object.entries({
@@ -440,8 +440,8 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
               <dd>{t('Trip','سفر')} · <bdi dir="ltr">{formatSolarHijri(r.departure_date)} – {formatSolarHijri(r.arrival_date || r.departure_date)}</bdi></dd>}
             <dd>{t(...bookingTypeLabels[r.service_type])}</dd>
             {president && (r.managed_transport
-              ? (r.managed_transport.balances??[]).map(balance=><dd key={balance.currency} className="booking-card-balance">{t('Trader owes','بدهی تاجر')} · <bdi dir="ltr">{money(bookingDue(balance.charged,balance.paid)/100,balance.currency)}</bdi></dd>)
-              : <dd className="booking-card-balance">{r.commission_driver_id ? t('Driver owes','بدهی راننده') : t('Trader owes','بدهی تاجر')} · <bdi dir="ltr">{money(bookingDue(r.charged,r.paid)/100,r.commission_currency)}</bdi></dd>)}
+              ? (r.managed_transport.balances??[]).map(balance=><dd key={balance.currency} className="booking-card-balance">{t('Trader owes','باقی‌مانده تاجر')} · <bdi dir="ltr">{money(bookingDue(balance.charged,balance.paid)/100,balance.currency)}</bdi></dd>)
+              : <dd className="booking-card-balance">{r.commission_driver_id ? t('Driver owes','باقی‌مانده راننده') : t('Trader owes','باقی‌مانده تاجر')} · <bdi dir="ltr">{money(bookingDue(r.charged,r.paid)/100,r.commission_currency)}</bdi></dd>)}
           </div>
           <div>
             <dt><Users size={14} aria-hidden="true" />{t('Sender / receiver','فرستنده / گیرنده')}</dt>
@@ -536,7 +536,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
         </RegistrationSection>}
         {!structuredManaged&&<RegistrationSection kind="finance" tone="purple" title={arrangement?t('Commission and fare','کمیشن و کرایه'):t('Booking finance','کمیسیون بوکینگ')} icon={Package}>{field('commission_amount','Commission amount','مبلغ کمیشن',{type:'number',disabled:!!editing?.commission_amount})}<label><span>{t('Currency','واحد پول')}</span><select disabled={!!editing?.commission_amount} value={form.commission_currency} onChange={e=>setForm({...form,commission_currency:e.target.value})}>{currencies.map(c=><option key={c}>{c}</option>)}</select></label>{arrangement&&field('arrangement_fare','Fare','کرایه',{type:'number',required:false})}
         {form.service_type==='managed'&&<>{field('freight_amount','Freight owed by trader','کرایه بار قابل پرداخت توسط تاجر',{type:'number'})}{field('carrier_cost','Vehicle / driver cost owed by trader','مصارف واسطه و راننده قابل پرداخت توسط تاجر',{type:'number'})}<h3 className="booking-section-heading">{t('More expenses owed by trader','مصارف بیشتر قابل پرداخت توسط تاجر')}</h3>{form.other_expenses.map((expense,index)=><div className="wide booking-preview" key={index}><label><span>{t('Expense','مصرف')}</span><input required value={expense.description} onChange={e=>setForm(current=>({...current,other_expenses:current.other_expenses.map((x,i)=>i===index?{...x,description:e.target.value}:x)}))}/></label><label><span>{t('Amount','مقدار')}</span><input required type="number" min="0.01" step="0.01" value={expense.amount} onChange={e=>setForm(current=>({...current,other_expenses:current.other_expenses.map((x,i)=>i===index?{...x,amount:e.target.value}:x)}))}/></label><button type="button" onClick={()=>setForm(current=>({...current,other_expenses:current.other_expenses.filter((_,i)=>i!==index)}))}>{t('Remove','حذف')}</button></div>)}<button type="button" className="registry-secondary" onClick={()=>setForm(current=>({...current,other_expenses:[...current.other_expenses,{description:'',amount:''}]}))}>{t('Add expense','افزودن مصرف')}</button></>}
-        <p className="wide booking-help">{driverPaysCommission ? t('Driver commission','کمیسیون راننده') : t('Total owed by trader','مجموع بدهی تاجر')}: <strong>{money(bookingTotal(form)/100,form.commission_currency)}</strong>{driverPaysCommission && <small> · {driver?.full_name || (withHandoff ? t('First driver','رانندهٔ اول') : t('Assigned driver','راننده تعیین‌شده'))}</small>}</p>
+        <p className="wide booking-help">{driverPaysCommission ? t('Driver commission','کمیسیون راننده') : t('Total owed by trader','مجموع قابل پرداخت تاجر')}: <strong>{money(bookingTotal(form)/100,form.commission_currency)}</strong>{driverPaysCommission && <small> · {driver?.full_name || (withHandoff ? t('First driver','رانندهٔ اول') : t('Assigned driver','راننده تعیین‌شده'))}</small>}</p>
         {!editing&&<p className="wide booking-help">{t('Saving records the full driver commission as Money In in Cashbook. Fare is saved in the booking details.','با ثبت بار نامه، تمام کمیشن راننده در پول آمد روزنامچه ثبت می‌شود. کرایه در جزئیات بار نامه درج می‌شود.')}</p>}
         </RegistrationSection>}
         <RegistrationSection kind="fleet" tone="teal" title={borderManaged ? t('Afghan vehicle and driver','موتر و رانندهٔ افغانی') : withHandoff ? t('First leg','مرحلهٔ اول') : t('Vehicle and driver','واسطه و راننده')} icon={Truck}>

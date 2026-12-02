@@ -64,11 +64,11 @@ export default function TraderAccount({ trader, language, account, initialCurren
     : balanceTone==='credit' ? t('Trader overpayment','اضافه‌پرداخت تاجر') : t('Settled','تصفیه شد')
   const balanceAmount = totals ? money(totals.owed || totals.credit) : ''
   const summary = totals ? [
-    [t('Total charges', 'مجموع بدهی'), money(totals.charged)],
+    [t('Total charges', 'مجموع قابل پرداخت'), money(totals.charged)],
     [t('Net received', 'دریافتی خالص'), money(totals.received)],
   ] : []
-  const bookingHeaders = [t('Date','تاریخ'),t('Booking','بوکینگ'),t('Route','مسیر'),t('Charge','بدهی'),t('Paid','پرداخت'),t('Remaining','باقی‌مانده')]
-  const historyHeaders = [t('Date','تاریخ'),t('Description','شرح'),t('Charge','بدهی'),t('Paid','پرداخت')]
+  const bookingHeaders = [t('Date','تاریخ'),t('Booking','بوکینگ'),t('Route','مسیر'),t('Charge','قابل پرداخت'),t('Paid','پرداخت'),t('Remaining','باقی‌مانده')]
+  const historyHeaders = [t('Date','تاریخ'),t('Description','شرح'),t('Charge','قابل پرداخت'),t('Paid','پرداخت')]
   const bookingCells = row => [
     formatSolarHijri(row.date), `#${row.number}`, `${row.origin} → ${row.destination}`,
     money(row.charged), money(row.paid), money(row.remaining),
@@ -152,8 +152,8 @@ export default function TraderAccount({ trader, language, account, initialCurren
       sections: [
         { rows: [[balanceLabel,balanceAmount],...summary] },
         { title: t('Bookings','بوکینگ‌ها'), headers: bookingHeaders, rows: bookings.map(bookingCells) },
-        ...(extras.length ? [{title:t('Extra charges','بدهی‌های اضافی'),
-          headers:[t('Description','شرح'),t('Charge','بدهی'),t('Received','دریافتی'),t('Remaining','باقی‌مانده')],
+        ...(extras.length ? [{title:t('Extra charges','مصارف اضافی'),
+          headers:[t('Description','شرح'),t('Charge','قابل پرداخت'),t('Received','دریافتی'),t('Remaining','باقی‌مانده')],
           rows:extras.map(row=>[row.description,money(row.charged),money(row.paid),money(row.remaining)])}] : []),
         ...groupBookingActivity(bookings,history,language).map(group=>({title:group.title,headers:historyHeaders,rows:group.rows.map(historyCells)})),
       ],
@@ -173,7 +173,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
         <Ellipsis size={16} aria-hidden="true"/>{t('More actions','عملیات بیشتر')}
       </button>}
       {moreActions && !trader.archived_at && <div id="trader-more-actions" className="trader-more-actions">
-        <button type="button" className="registry-secondary" onClick={() => start('charge')}><Plus size={17} aria-hidden="true"/>{t('Add extra charge','ثبت بدهی اضافی')}</button>
+        <button type="button" className="registry-secondary" onClick={() => start('charge')}><Plus size={17} aria-hidden="true"/>{t('Add extra charge','ثبت مصرف اضافی')}</button>
       </div>}
     </div>
     {error && <p className="registry-notice error" role="alert">{error}</p>}
@@ -188,7 +188,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
       </section>
       {mode && <form ref={formElement} className="registry-form trader-account-form" onSubmit={save} aria-labelledby="trader-payment-title">
         <h3 id="trader-payment-title">{mode==='payment' ? t('Receive booking payment','دریافت پول بار نامه') : mode==='extra-payment'
-          ? t('Receive extra charge payment','دریافت بدهی اضافی') : t('Add extra charge','ثبت بدهی اضافی')}
+          ? t('Receive extra charge payment','دریافت مصرف اضافی') : t('Add extra charge','ثبت مصرف اضافی')}
           {selectedBooking && <bdi dir="ltr"> · #{selectedBooking.number}</bdi>}
         </h3>
         <fieldset className="booking-fields wide" disabled={busy}>
@@ -208,7 +208,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
           <label><span>{t('Date','تاریخ')} *</span><SolarHijriDateInput required min={selectedExtra?.charge_date}
             max={mode!=='charge' || cents(form.received_now)>0 ? kabulToday() : undefined} language={language} value={form.date}
             onChange={date=>setForm({...form,date})} ariaLabel={t('Date','تاریخ')}/></label>
-          <label><span>{mode==='charge' ? t('Charge amount','مبلغ بدهی') : t('Amount received','مبلغ دریافتی')} ({currency}) *</span>
+          <label><span>{mode==='charge' ? t('Charge amount','مبلغ مصرف اضافی') : t('Amount received','مبلغ دریافتی')} ({currency}) *</span>
             <input required inputMode="decimal" type="number" min="0.01"
             max={selectedBooking || selectedExtra ? ((selectedBooking || selectedExtra).remaining/100).toFixed(2) : '999999999999.99'} step="0.01" value={form.amount}
             onChange={event => setForm({ ...form, amount: event.target.value })}/></label>
@@ -222,7 +222,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
         </fieldset>
         <div className="registry-form-actions"><button type="button" disabled={busy} onClick={() => setMode('')}>{t('Cancel','انصراف')}</button>
           <button className="registry-primary" disabled={busy || (mode==='payment' && !selectedBooking)}>
-            {mode==='charge' ? t('Save extra charge','ثبت بدهی اضافی') : t('Save payment','ثبت دریافت پول')}
+            {mode==='charge' ? t('Save extra charge','ثبت مصرف اضافی') : t('Save payment','ثبت دریافت پول')}
           </button></div>
       </form>}
       <section className="trader-account-block trader-bookings-block">
@@ -237,7 +237,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
 
       </section>
       {!!extras.length && <section className="trader-account-block trader-extras-block">
-        <h3>{t('Extra charges','بدهی‌های اضافی')}</h3>
+        <h3>{t('Extra charges','مصارف اضافی')}</h3>
         <TraderExtraCharges rows={extras} language={language} money={money} disabled={busy || !!mode}
           onReceive={trader.archived_at ? undefined : row=>start('extra-payment',row)} canReceive={canReceiveExtra}/>
       </section>}
@@ -247,7 +247,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
       {groupBookingActivity(bookings,history,language).map(group=><details className="account-booking" key={group.id}><summary>{group.title}</summary>
       <CompactTable label={group.title} columns={[
         { label: t('Date / description','تاریخ / شرح') },
-        { label: t('Charge','بدهی'), width: '24%' },
+        { label: t('Charge','قابل پرداخت'), width: '24%' },
         { label: t('Paid','پرداخت'), width: '24%' },
       ]}>
         {group.rows.map(row => {
@@ -255,7 +255,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
           return <tr key={`${row.type}-${row.id}`} className={row.voided_at ? 'trader-voided' : ''}>
             <th scope="row"><bdi>{date}</bdi><small>{description}</small>
               {row.type === 'charge' && !row.booking_id && !row.voided_at && !trader.archived_at && !extras.find(item=>item.id===row.id)?.paid &&
-                <IconButton icon={Trash2} label={t('Cancel mistaken charge','لغو بدهی اشتباه')} disabled={busy} onClick={() => { setError(''); setVoiding(row) }}/>}
+                <IconButton icon={Trash2} label={t('Cancel mistaken charge','لغو مصرف اشتباه')} disabled={busy} onClick={() => { setError(''); setVoiding(row) }}/>}
             </th>
             <td><bdi>{charge}</bdi></td><td><bdi>{paid}</bdi></td>
           </tr>
@@ -263,11 +263,11 @@ export default function TraderAccount({ trader, language, account, initialCurren
       </CompactTable></details>)}
       </section>
     </>}
-    {voiding && <Modal title={t('Cancel charge','لغو بدهی')} busy={busy} onClose={() => setVoiding(null)}>
+    {voiding && <Modal title={t('Cancel charge','لغو مصرف')} busy={busy} onClose={() => setVoiding(null)}>
       <div className="record-modal-body">
-        <p>{t('Cancel this charge? It stays in the history.','این بدهی لغو شود؟ در تاریخچه باقی می‌ماند.')}</p>
+        <p>{t('Cancel this charge? It stays in the history.','این مصرف لغو شود؟ در تاریخچه باقی می‌ماند.')}</p>
         {error && <p role="alert">{error}</p>}
-        <button className="registry-primary" disabled={busy} onClick={cancelCharge}>{t('Cancel charge','لغو بدهی')}</button>
+        <button className="registry-primary" disabled={busy} onClick={cancelCharge}>{t('Cancel charge','لغو مصرف')}</button>
       </div>
     </Modal>}
   </section>

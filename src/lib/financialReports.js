@@ -17,12 +17,12 @@ export function managedStatementSections({ charges, balances, payments, domestic
       widths:[60,40], numeric:[1], rows:[[t('Driver','راننده'),amount(company_commission,company_currency)]],
     }] : []),
     { key:'balances', title:t('Balance by currency','باقی‌مانده به تفکیک واحد پول'),
-      headers:[t('Currency','واحد'),t('Total charged','کل بدهی'),t('Paid by trader','پرداخت تاجر'),t('Remaining','باقی‌مانده')],
+      headers:[t('Currency','واحد'),t('Total charged','مجموع قابل پرداخت'),t('Paid by trader','پرداخت تاجر'),t('Remaining','باقی‌مانده')],
       widths:[16,28,28,28], numeric:[1,2,3], rows:(balances??[]).map(row=>[
         row.currency,amount(row.charged,row.currency),amount(row.paid,row.currency),reportMoney(bookingDue(row.charged,row.paid),row.currency),
       ]),
     },
-    { key:'charges', title:split_finance ? t('Trader owes Pedram','تاجر به پدرام می‌پردازد') : t('Booking charges',domestic ? 'مصارف بار نامه' : 'مصارف و کمیشن'),
+    { key:'charges', title:split_finance ? t('Trader owes Pedram','قابل پرداخت به پدرام') : t('Booking charges',domestic ? 'مصارف بار نامه' : 'مصارف و کمیشن'),
       headers:[t('Charge','نوع مصرف'),t('Amount','مبلغ'),...(showPaidDate ? [t('Expense paid on','تاریخ تادیهٔ مصرف')] : [])],
       widths:showPaidDate ? [43,30,27] : [65,35], numeric:[1], rows:charges.map(row=>[
         managedChargeLabel(row,language),amount(row.amount,row.currency),
@@ -116,12 +116,12 @@ export function traderPortalStatement({ data, currency, language }) {
   return {
     language, title: `${t('My account statement', 'صورت حساب من')} · ${data.trader.name}`, subtitle: `${currency} · ${formatSolarHijri(kabulToday())}`,
     sections: [
-      { receiptColumns: 4, rows: [[t('Total charges', 'مجموع بدهی'), money(totals.charged)], [t('Paid (net)', 'پرداخت خالص'), money(totals.received)], [t('Amount you owe', 'باقی‌مانده شما'), money(totals.owed)], [t('Your credit', 'طلب شما'), money(totals.credit)]] },
-      { title: t('My bookings', 'بوکینگ‌های من'), headers: [t('Date', 'تاریخ'), t('Booking', 'بوکینگ'), t('Route / goods', 'مسیر / بار'), t('Charge', 'بدهی'), t('Paid', 'پرداخت'), t('Remaining', 'باقی‌مانده')], widths: [14, 10, 28, 16, 16, 16], numeric: [3, 4, 5], rows: bookings.length ? bookings.map(row => [formatSolarHijri(row.date), `#${row.number}`, `${row.origin} → ${row.destination} · ${row.goods || ''} · ${row.status || ''}`, money(row.charged), money(row.paid), money(row.remaining)]) : [['', '', t('No bookings yet.', 'هنوز بوکینگ ثبت نشده است.'), '', '', '']] },
-      ...(extras.length ? [{title:t('Extra charges','بدهی‌های اضافی'),
-        headers:[t('Description','شرح'),t('Charge','بدهی'),t('Received','دریافتی'),t('Remaining','باقی‌مانده')],
+      { receiptColumns: 4, rows: [[t('Total charges', 'مجموع قابل پرداخت'), money(totals.charged)], [t('Paid (net)', 'پرداخت خالص'), money(totals.received)], [t('Amount you owe', 'باقی‌مانده'), money(totals.owed)], [t('Your credit', 'طلب شما'), money(totals.credit)]] },
+      { title: t('My bookings', 'بوکینگ‌های من'), headers: [t('Date', 'تاریخ'), t('Booking', 'بوکینگ'), t('Route / goods', 'مسیر / بار'), t('Charge', 'قابل پرداخت'), t('Paid', 'پرداخت'), t('Remaining', 'باقی‌مانده')], widths: [14, 10, 28, 16, 16, 16], numeric: [3, 4, 5], rows: bookings.length ? bookings.map(row => [formatSolarHijri(row.date), `#${row.number}`, `${row.origin} → ${row.destination} · ${row.goods || ''} · ${row.status || ''}`, money(row.charged), money(row.paid), money(row.remaining)]) : [['', '', t('No bookings yet.', 'هنوز بوکینگ ثبت نشده است.'), '', '', '']] },
+      ...(extras.length ? [{title:t('Extra charges','مصارف اضافی'),
+        headers:[t('Description','شرح'),t('Charge','قابل پرداخت'),t('Received','دریافتی'),t('Remaining','باقی‌مانده')],
         widths:[40,20,20,20],numeric:[1,2,3],rows:extras.map(row=>[row.description,money(row.charged),money(row.paid),money(row.remaining)])}] : []),
-      ...groupBookingActivity(data.bookings,history,language).map(group=>({ title: group.title, headers: [t('Date', 'تاریخ'), t('Description', 'شرح'), t('Charge', 'بدهی'), t('Payment', 'پرداخت')], widths: [16, 44, 20, 20], numeric: [2, 3], rows: group.rows.map(row => [formatSolarHijri(row.date), [row.description,row.expense_receipt && t('Pedram expense receipt','رسید مصرف پدرام')+' #'+row.expense_receipt,row.receipt_number && `${t('Receipt','رسید')} #${row.receipt_number}`,row.voided_at && t('Cancelled','لغوشده')].filter(Boolean).join(' · '), row.type === 'charge' ? money(cents(row.amount)) : '', row.type === 'payment' ? money((row.direction === 'in' ? 1 : -1) * cents(row.amount)) : '']) })),
-    ], note: t('Cancelled charges are shown for history and excluded from totals. Refunds reduce net payments.', 'بدهی‌های لغوشده در تاریخچه نمایش داده شده و در مجموع حساب نمی‌شوند. بازپرداخت‌ها از پرداخت خالص کم می‌شوند.'),
+      ...groupBookingActivity(data.bookings,history,language).map(group=>({ title: group.title, headers: [t('Date', 'تاریخ'), t('Description', 'شرح'), t('Charge', 'قابل پرداخت'), t('Payment', 'پرداخت')], widths: [16, 44, 20, 20], numeric: [2, 3], rows: group.rows.map(row => [formatSolarHijri(row.date), [row.description,row.expense_receipt && t('Pedram expense receipt','رسید مصرف پدرام')+' #'+row.expense_receipt,row.receipt_number && `${t('Receipt','رسید')} #${row.receipt_number}`,row.voided_at && t('Cancelled','لغوشده')].filter(Boolean).join(' · '), row.type === 'charge' ? money(cents(row.amount)) : '', row.type === 'payment' ? money((row.direction === 'in' ? 1 : -1) * cents(row.amount)) : '']) })),
+    ], note: t('Cancelled charges are shown for history and excluded from totals. Refunds reduce net payments.', 'مصارف لغوشده در تاریخچه نمایش داده شده و در مجموع حساب نمی‌شوند. بازپرداخت‌ها از پرداخت خالص کم می‌شوند.'),
   }
 }

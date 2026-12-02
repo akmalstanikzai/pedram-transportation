@@ -6,7 +6,7 @@ import { reportMoney } from '../lib/financialReports'
 export default function TraderBookingCharges({charges, setCharges, language}) {
   const t = (en,fa) => language === 'fa' ? fa : en
   const groups = [
-    ['pedram', t('Trader owes Pedram','تاجر به پدرام می‌پردازد'), t('Saving a new expense records Money Out.','مصرف جدید با ثبت بار نامه در پول رفت روزنامچه درج می‌شود.')],
+    ['pedram', t('Trader owes Pedram','قابل پرداخت به پدرام'), t('Saving a new expense records Money Out.','مصرف جدید با ثبت بار نامه در پول رفت روزنامچه درج می‌شود.')],
     ['driver', t('Trader pays driver','تاجر به راننده می‌پردازد'), t('Shown in booking details only.','فقط در تفصیلات بار نامه درج می‌شود.')],
   ]
   const totals = managedBookingTotals(charges.filter(row=>row.payer==='pedram'))
@@ -43,7 +43,7 @@ export default function TraderBookingCharges({charges, setCharges, language}) {
         })}
       </fieldset>
     })}
-    {totals.length>0 && <div className="managed-form-totals"><strong>{t('Owed to Pedram','بدهی به پدرام')}</strong>
+    {totals.length>0 && <div className="managed-form-totals"><strong>{t('Owed to Pedram','قابل پرداخت به پدرام')}</strong>
       {totals.map(({currency,charged})=><bdi key={currency}>{reportMoney(Math.round(charged*100),currency)}</bdi>)}
     </div>}
   </div>

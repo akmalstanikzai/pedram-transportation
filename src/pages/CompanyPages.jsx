@@ -20,7 +20,7 @@ const categories = {
 const amounts = {
   cash:['Cash balance','بیلانس'], incoming:['Money in','آمد'], outgoing:['Money out','رفت'],
   trader:['Traders owe','طلب از تاجران'], driver:['Driver commissions due','کمیسیون رانندگان'],
-  customs:['Customs fees due','بدهی کمیشن‌کاران'], payroll:['Remaining payroll','معاش باقی‌مانده'],
+  customs:['Customs fees due','مبلغ قابل پرداخت به کمیشن‌کاران'], payroll:['Remaining payroll','معاش باقی‌مانده'],
   bills:['Outstanding bills','بل‌های پرداخت‌نشده'], expenses:['Total expenses paid','مجموع مصارف پرداخت‌شده'],
   foreignFreight:['Foreign freight paid','کرایه پرداخت‌شده موتر خارجی'], traderOut:['Paid to traders','پرداخت به تاجران'],
 }
@@ -214,7 +214,7 @@ export default function CompanyPages({language,profile,onBack}) {
       {(currencyRow?.trader!=null || currencyRow?.driver!=null) && <SummaryGroup tone="green" icon={ArrowDownLeft} title={t('Owed to Pedram','طلب شرکت')}>
         {['trader','driver'].map(id=>summaryRow(id))}
       </SummaryGroup>}
-      {(currencyRow?.customs!=null || currencyRow?.payroll!=null || Number(currencyRow?.bills)>0) && <SummaryGroup tone="amber" icon={ArrowUpRight} title={t('Pedram owes','بدهی شرکت')}>
+      {(currencyRow?.customs!=null || currencyRow?.payroll!=null || Number(currencyRow?.bills)>0) && <SummaryGroup tone="amber" icon={ArrowUpRight} title={t('Pedram owes','مبالغ قابل پرداخت شرکت')}>
         {['customs','payroll'].map(id=>summaryRow(id))}
         {Number(currencyRow?.bills)>0 && summaryRow('bills',recordLink('company',{...scopedDestination,bills:1}))}
       </SummaryGroup>}

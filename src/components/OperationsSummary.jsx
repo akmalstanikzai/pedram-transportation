@@ -89,9 +89,9 @@ export default function OperationsSummary({ language, president, onBookingAttent
         <dd><strong><bdi>{summary?.active ?? '—'}</bdi></strong></dd>
       </div>
       {president && <div className="operations-overdue">
-        <dt><CircleAlert size={16} aria-hidden="true" />{t('Overdue traders', 'تاجران با بدهی معوق')}</dt>
+        <dt><CircleAlert size={16} aria-hidden="true" />{t('Overdue traders', 'تاجران با پرداخت معوق')}</dt>
         <dd><strong><bdi>{summary?.overdue ?? '—'}</bdi></strong></dd>
-        <dd className="operations-overdue-note">{t('Unpaid for over 30 days', 'بدهی پرداخت‌نشده بیشتر از ۳۰ روز')}</dd>
+        <dd className="operations-overdue-note">{t('Unpaid for over 30 days', 'باقی‌ماندهٔ پرداخت بیشتر از ۳۰ روز')}</dd>
       </div>}
       <div className="operations-cash">
         <dt className="sr-only">{t('Cash movement today', 'گردش پول امروز')}</dt>

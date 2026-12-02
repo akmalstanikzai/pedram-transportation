@@ -39,7 +39,7 @@ export default function ManagedBookingCharges({ charges, setCharges, language })
       {t('Add other expense','افزودن مصرف دیگر')}
     </button>
     {totals.length>0&&<div className="managed-form-totals">
-      <strong>{t('Total owed by trader','مجموع بدهی تاجر')}</strong>
+      <strong>{t('Total owed by trader','مجموع قابل پرداخت تاجر')}</strong>
       {totals.map(({currency,charged})=><bdi key={currency}>{reportMoney(Math.round(charged*100),currency)}</bdi>)}
     </div>}
   </div>
