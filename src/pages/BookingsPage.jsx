@@ -100,7 +100,7 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
     setMessage('');setOpen(true)
   }
   async function changeStatus(row,status){if(busy)return;setBusy(true);setMessage('');try{await rpc('change_booking_status',{p_id:row.id,p_status:status,p_request:crypto.randomUUID(),p_expected:row.updated_at});setCancelRow(null);setHandoffRow(null);await load()}catch(e){setMessage(explain(e,language))}finally{setBusy(false)}}
-  async function printBooking(row) {
+  function printBooking(row) {
     const contactFields = (name, phone, address) => [
       [t('Name','نام'),name], [t('Mobile','موبایل'),phone], [t('Address','آدرس'),address],
     ]
@@ -178,40 +178,15 @@ export default function BookingsPage({ language, profile, onBack, attention, onC
         [t('Province','ولایت'),details.foreign_province],
         [t('Afghan waybill','نمبر بارنامهٔ موتر افغانی'),details.afghan_waybill],
       ]})
-      sections.push(...managedStatementSections({...details,domestic},language).filter(section=>section.rows.length))
-    } else if (row.commission_currency) {
+      sections.push(...managedStatementSections({...details,domestic},language)
+        .filter(section=>section.rows.length && (!managed || ['commission','road'].includes(section.key))))
+    } else if (row.service_type==='arrangement' && row.commission_currency) {
       const charges = [[t('Commission','کمیشن'),amount(row.commission_amount)]]
       if(row.service_type==='arrangement'&&row.arrangement_fare!=null) charges.push([t('Fare','کرایه'),amount(row.arrangement_fare)])
       if (row.commission_driver_id) charges.push([t('Commission payer','پرداخت‌کنندهٔ کمیسیون'),driver?.full_name || t('Driver','راننده')])
-      if (managed) charges.push(
-        [t('Freight','کرایه بار'),amount(row.freight_amount)],
-        [t('Vehicle / driver cost','مصارف واسطه و راننده'),amount(row.carrier_cost)],
-        ...(row.other_expenses || []).map(item => [item.description,amount(item.amount)]),
-      )
-      if (president && row.charged != null) charges.push(
-        [t('Total charges','مجموع قابل پرداخت'),amount(row.charged)],
-        [t('Paid (net)','پرداخت خالص'),amount(row.paid)],
-        [t('Remaining owed','باقی‌مانده قابل پرداخت'),amount(bookingDue(row.charged,row.paid)/100)],
-      )
-      sections.push({ title: t('Booking charges','مبالغ قابل پرداخت بار نامه'), rows: charges })
+      sections.push({ title: t('Fare and commission','کرایه و کمیشن'), rows: charges })
     }
-    const preview = window.open('', '_blank')
-    if (!preview) { setMessage(t('Allow pop-ups to print this confirmation.','برای چاپ تأییدیه، پنجرهٔ جدید را اجازه دهید.')); return }
-    preview.opener = null
-    preview.document.body.textContent=t('Preparing booking…','در حال آماده‌سازی بار نامه…')
-    try {
-      const entries=await rpc('booking_print_payments',{p_booking:row.id})
-      if (entries.length) sections.push({
-        title:t('Cashbook receipts','رسیدهای روزنامچه'), headers:[t('Date / receipt','تاریخ / رسید'),t('Details','تفصیلات'),t('Money In','پول آمد'),t('Money Out','پول رفت')],
-        widths:[22,38,20,20], numeric:[2,3], rows:entries.map(entry=>[
-          formatSolarHijri(entry.date)+' · #'+entry.receipt,entry.description,
-          entry.direction==='in'?money(entry.amount,entry.currency):'—',entry.direction==='out'?money(entry.amount,entry.currency):'—',
-        ]),
-      })
-    } catch (error) { preview.close(); setMessage(explain(error,language)); return }
-    if (preview.closed) return
-    preview.document.body.textContent=''
-    const printed = printRecord({printWindow:preview,
+    const printed = printRecord({
       language,
       bookingLayout:row.service_type==='arrangement' ? 'arrangement' : 'managed',
       title: `${t(...bookingTypeLabels[row.service_type])} · #${row.booking_number}`,

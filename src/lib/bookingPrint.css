@@ -32,6 +32,11 @@
 .a4 .arrangement h2 { border-bottom:1px solid #bacbd7; }
 .a4 .booking-sheet .report-credit { margin-top:3mm; color:#526577; border-color:#a7b4bf; }
 @media print {
+  .a4 .booking-sheet header { padding:1.5mm 2mm; }
+  .a4 .booking-sheet .logo { height:13mm; }
+  .a4 .managed .booking-print-fields { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .a4 .managed .booking-print-fields > div { display:flex; flex-wrap:wrap; align-items:baseline; }
+  .a4 .managed .booking-print-fields dd { flex:1; min-width:16mm; }
   .a4 .booking-sheet { font-size:9.5pt; line-height:1.25; }
   .a4 .booking-sheet .report-section { margin-top:1mm; }
   .a4 .booking-sheet .report-section h2 { padding:.5mm 1.5mm; }
