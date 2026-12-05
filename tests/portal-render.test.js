@@ -18,7 +18,7 @@ test('branch navigation and direct Branches URL never render branch management c
     const { default: Branches } = await server.ssrLoadModule('/src/pages/BranchesPage.jsx')
     const profile = { id: 'test-user', role: 'branch_manager', branch_id: 'test-branch', account_enabled: true, full_name: 'Branch user' }
     const html = renderToStaticMarkup(React.createElement(Dashboard, { language: 'en', profile, session: { user: {} }, onLanguageChange() {}, onSignOut() {} }))
-    assert.equal((html.match(/class="module-card"/g) || []).length, 5)
+    assert.equal((html.match(/class="module-card"/g) || []).length, 7)
     assert.match(html, /class="header-actions"[^>]*>[\s\S]*?dashboard-documents-trigger[^>]*aria-label="Documents"/)
     assert.doesNotMatch(html, /data-module="office-documents"/)
     assert.match(html, /data-module="company"/)
@@ -26,7 +26,10 @@ test('branch navigation and direct Branches URL never render branch management c
     assert.ok(html.indexOf('data-module="company"') < html.indexOf('data-module="cashbook"'))
     assert.doesNotMatch(html, />Branches<|Add Branch|Create branch and account/)
     assert.match(html, /Fleet availability|Operations overview/)
-    assert.doesNotMatch(html, />Traders<|Traders with overdue balances/)
+    assert.match(html, /data-module="traders"/)
+    assert.match(html, /data-module="customs"/)
+    assert.match(html, /Branch Overview/)
+    assert.doesNotMatch(html, /Traders with overdue balances/)
     globalThis.window.location.hash = '#/expenses'
     const expensePage = renderToStaticMarkup(React.createElement(Dashboard, { language: 'fa', profile, session: { user: {} } }))
     assert.match(expensePage, /<h1>دفتر<\/h1>/)
@@ -54,7 +57,8 @@ test('branch navigation and direct Branches URL never render branch management c
     assert.equal(new URLSearchParams(receiptLink.split('?')[1]).get('return'),payeesOrigin)
     globalThis.window.location.hash = '#/trader-accounts'
     const traderUrl = renderToStaticMarkup(React.createElement(Dashboard, { language: 'en', profile }))
-    assert.doesNotMatch(traderUrl, /Search traders|Register trader|>Traders</)
+    assert.match(traderUrl, /Search traders/)
+    assert.doesNotMatch(traderUrl, /Add trader|Register trader/)
     assert.equal(renderToStaticMarkup(React.createElement(Branches, { language: 'en', profile })), '')
     const presidentHtml = renderToStaticMarkup(React.createElement(Branches, { language: 'en', profile: { ...profile, role: 'president' } }))
     assert.match(presidentHtml, /Add Branch/)

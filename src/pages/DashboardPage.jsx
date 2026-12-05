@@ -32,6 +32,7 @@ import TraderPortalPage from './TraderPortalPage'
 import AvailabilityPage from './AvailabilityPage'
 import EmployeesPage from './EmployeesPage'
 import CustomsPage from './CustomsPage'
+import BranchCustomsPage from './BranchCustomsPage'
 import CompanyPages from './CompanyPages'
 import OfficeDocumentsPage from './OfficeDocumentsPage'
 import OperationsSummary from '../components/OperationsSummary'
@@ -151,7 +152,7 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
               <div className={`module-icon ${activeModule.color}`}><ActiveModuleIcon size={38} strokeWidth={1.8} /></div>
               <div><span className="section-label">{text.managementModule}</span><h1>{text[activeModule.titleKey]}</h1><p>{text[activeModule.pageKey]}</p></div>
             </div>}
-            {companyModule ? <CompanyPages key={activeModule.id} language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'office-documents' ? <OfficeDocumentsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'customs' ? <CustomsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'availability' ? <AvailabilityPage language={language} onBack={closeModule} /> : activeModule.id === 'employees' ? <EmployeesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'traders' ? <TradersPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'cashbook' ? <CashbookPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'branches' ? <BranchesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'vehicles' ? <VehiclesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'bookings' ? <BookingsPage language={language} profile={profile} onBack={closeModule} attention={activeModule.attention} onClearAttention={clearBookingAttention} /> : <div className="empty-state">
+            {companyModule ? <CompanyPages key={activeModule.id} language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'office-documents' ? <OfficeDocumentsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'customs' ? (role==='branch_manager' ? <BranchCustomsPage language={language} onBack={closeModule} /> : <CustomsPage language={language} profile={profile} onBack={closeModule} />) : activeModule.id === 'availability' ? <AvailabilityPage language={language} onBack={closeModule} /> : activeModule.id === 'employees' ? <EmployeesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'traders' ? <TradersPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'cashbook' ? <CashbookPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'branches' ? <BranchesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'vehicles' ? <VehiclesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'bookings' ? <BookingsPage language={language} profile={profile} onBack={closeModule} attention={activeModule.attention} onClearAttention={clearBookingAttention} /> : <div className="empty-state">
               <div className="empty-state-mark"><Icon name="layers" size={27} /></div>
               <h2>{text.readyTitle}</h2>
               <p>{text.readyText}</p>
@@ -180,7 +181,7 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
                       {module.art == null ? <module.icon size={28}/> :
                         <span style={{ backgroundPosition: `${(module.art % 4) * 100 / 3}% ${module.art < 4 ? 0 : 100}%` }} />}
                     </span>
-                    <strong>{text[module.titleKey]}</strong>
+                    <strong>{module.id==='company' && role==='branch_manager' ? (dari ? 'خلاصه شعبه' : 'Branch Overview') : text[module.titleKey]}</strong>
                     <ChevronRight className="dashboard-card-arrow" size={15} aria-hidden="true" />
                   </button>
                 )}

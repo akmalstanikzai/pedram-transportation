@@ -29,10 +29,11 @@ export function ledgerPeriod(ledger,start,end) {
   const incoming=sum(rows,'in'),outgoing=sum(rows,'out')
   return {rows,opening,incoming,outgoing,balance:opening+incoming-outgoing}
 }
-export async function allRows(client, table, select = '*', orderBy = 'id') {
+export async function allRows(client, table, select = '*', orderBy = 'id', filter) {
   const rows = []
   for (let offset = 0; ; offset += 500) {
-    const { data, error } = await client.from(table).select(select).order(orderBy).range(offset,offset+499)
+    const query = client.from(table).select(select).order(orderBy)
+    const { data, error } = await (filter ? filter(query) : query).range(offset,offset+499)
     if (error) throw error
     rows.push(...data)
     if (data.length < 500) return rows

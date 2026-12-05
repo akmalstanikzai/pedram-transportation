@@ -165,7 +165,7 @@ export default function CompanyPages({language,profile,onBack}) {
   return <section className="registry-page company-page">
     <header className="company-header">
       {onBack && <button className="module-back" onClick={onBack}><Icon name="back" size={16}/>{t('Back','بازگشت')}</button>}
-      <h1>{officeView ? t('Office',payeeTitleDari) : totalsHistory ? t('Expense history','تاریخچه مصارف') : legacyBills ? t('Outstanding bills','بل‌های پرداخت‌نشده') : t('Company overview','خلاصه شرکت')}</h1>
+      <h1>{officeView ? t('Office',payeeTitleDari) : totalsHistory ? t('Expense history','تاریخچه مصارف') : legacyBills ? t('Outstanding bills','بل‌های پرداخت‌نشده') : (president ? t('Company overview','خلاصه شرکت') : t('Branch overview','خلاصه شعبه'))}</h1>
     </header>
     {!historyView && <div className="company-switcher">
       <div className="company-tabs" role="group" aria-label={t('Overview','خلاصه')}>

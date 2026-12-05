@@ -5,8 +5,8 @@ export const roleLabels = {
   trader: 'Trader',
 }
 
-export const branchModuleIds = Object.freeze(['cashbook','company','vehicles','bookings','availability','office-documents'])
-const presidentModuleIds = Object.freeze([...branchModuleIds,'branches','customs','traders','employees'])
+export const branchModuleIds = Object.freeze(['cashbook','company','vehicles','bookings','availability','office-documents','traders','customs'])
+const presidentModuleIds = Object.freeze([...branchModuleIds,'branches','employees'])
 
 // Use the same explicit permissions for navigation and page rendering.
 export function canAccessModule(role, moduleId) {

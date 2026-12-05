@@ -13,7 +13,7 @@ import SolarHijriDateInput from './SolarHijriDateInput'
 import { formatSolarHijri } from '../lib/solarHijri'
 import TraderExtraCharges from './TraderExtraCharges'
 
-export default function TraderAccount({ trader, language, account, initialCurrency }) {
+export default function TraderAccount({ trader, language, account, initialCurrency, readOnly = false }) {
   const t = (en, fa) => language === 'fa' ? fa : en
   const [data, setData] = useState(null)
   const [branches, setBranches] = useState([])
@@ -28,9 +28,9 @@ export default function TraderAccount({ trader, language, account, initialCurren
   const formElement = useRef(null)
   const load = useCallback(async () => {
     const args = { p_trader: trader.id }
-    setData(await (account ? rpc('company_trader_statement', {...args,p_branch:account==='admin' ? null : account})
+    setData(await (readOnly ? rpc('branch_trader_statement',args) : account ? rpc('company_trader_statement', {...args,p_branch:account==='admin' ? null : account})
       : rpc('trader_account_statement',args)))
-  }, [trader.id,account])
+  }, [trader.id,account,readOnly])
   useEffect(() => {
     void Promise.resolve().then(() => Promise.all([load(), allRows(supabase, 'branches').then(setBranches)]))
       .catch(error => setError(explain(error, language)))
@@ -47,14 +47,14 @@ export default function TraderAccount({ trader, language, account, initialCurren
   const accountOptions = branches.filter(branch => !branch.archived_at && (!trader.branch_id || branch.id === trader.branch_id)
     && (!account || branch.id===account))
   const adminAvailable = !trader.branch_id && (!account || account==='admin')
-  const canReceiveFor = row => row.remaining > 0 && !row.driver_commission && !row.archived && !row.deleted
+  const canReceiveFor = row => !readOnly && row.remaining > 0 && !row.driver_commission && !row.archived && !row.deleted
     && (row.managed_transport || !row.currency || row.currency===currency)
     && ((row.branch_id || 'admin')==='admin' ? adminAvailable : accountOptions.some(branch=>branch.id===row.branch_id))
   const payableBookings = bookings.filter(canReceiveFor)
   const selectedBooking = payableBookings.find(row=>row.id===form.booking_id)
   const extras = data ? extraChargeBalances(data,currency).sort((a,b)=>b.charge_date.localeCompare(a.charge_date)) : []
   const selectedExtra = extras.find(row=>row.id===form.extra_charge_id)
-  const canReceiveExtra = row => row.branch_id ? accountOptions.some(branch=>branch.id===row.branch_id) : adminAvailable
+  const canReceiveExtra = row => !readOnly && (row.branch_id ? accountOptions.some(branch=>branch.id===row.branch_id) : adminAvailable)
   const history = data ? [
     ...data.charges.filter(row => row.currency === currency).map(row => ({ ...row, date: row.charge_date, type: 'charge' })),
     ...data.payments.filter(row => row.currency === currency).map(row => ({ ...row, type: 'payment' })),
@@ -162,13 +162,13 @@ export default function TraderAccount({ trader, language, account, initialCurren
 
   return <section className="trader-account">
     <div className="trader-account-toolbar" data-active={!trader.archived_at}>
-      {!trader.archived_at && <button type="button" className="registry-primary trader-receive"
+      {!readOnly && !trader.archived_at && <button type="button" className="registry-primary trader-receive"
         disabled={!payableBookings.length || busy || !!mode} onClick={() => start('payment')}><ArrowDownLeft size={17} aria-hidden="true"/>{t('Receive booking payment','دریافت پول بار نامه')}</button>}
       <label><span>{t('Currency','واحد پول')}</span><select disabled={busy || !!mode} value={currency} onChange={event => setCurrency(event.target.value)}>
         {currencies.map(value => <option key={value}>{value}</option>)}
       </select></label>
       {data && <button type="button" className="registry-secondary" onClick={printStatement}><Printer size={15} aria-hidden="true"/>{t('Print statement','چاپ صورت حساب')}</button>}
-      {!trader.archived_at && <button type="button" className="registry-secondary" aria-expanded={moreActions}
+      {!readOnly && !trader.archived_at && <button type="button" className="registry-secondary" aria-expanded={moreActions}
         aria-controls={moreActions ? 'trader-more-actions' : undefined} disabled={!data || busy || !!mode} onClick={()=>setMoreActions(value=>!value)}>
         <Ellipsis size={16} aria-hidden="true"/>{t('More actions','عملیات بیشتر')}
       </button>}
@@ -239,7 +239,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
       {!!extras.length && <section className="trader-account-block trader-extras-block">
         <h3>{t('Extra charges','مصارف اضافی')}</h3>
         <TraderExtraCharges rows={extras} language={language} money={money} disabled={busy || !!mode}
-          onReceive={trader.archived_at ? undefined : row=>start('extra-payment',row)} canReceive={canReceiveExtra}/>
+          onReceive={readOnly || trader.archived_at ? undefined : row=>start('extra-payment',row)} canReceive={canReceiveExtra}/>
       </section>}
       <section className="trader-account-block trader-history-block">
       <h3>{t('Account history','تاریخچه حساب')}</h3>
@@ -254,7 +254,7 @@ export default function TraderAccount({ trader, language, account, initialCurren
           const [date, description, charge, paid] = historyCells(row)
           return <tr key={`${row.type}-${row.id}`} className={row.voided_at ? 'trader-voided' : ''}>
             <th scope="row"><bdi>{date}</bdi><small>{description}</small>
-              {row.type === 'charge' && !row.booking_id && !row.voided_at && !trader.archived_at && !extras.find(item=>item.id===row.id)?.paid &&
+              {!readOnly && row.type === 'charge' && !row.booking_id && !row.voided_at && !trader.archived_at && !extras.find(item=>item.id===row.id)?.paid &&
                 <IconButton icon={Trash2} label={t('Cancel mistaken charge','لغو مصرف اشتباه')} disabled={busy} onClick={() => { setError(''); setVoiding(row) }}/>}
             </th>
             <td><bdi>{charge}</bdi></td><td><bdi>{paid}</bdi></td>
