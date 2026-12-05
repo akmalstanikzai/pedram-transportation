@@ -134,6 +134,11 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
           {role === 'president' && <LoanNotifications language={language} userId={session.user.id} />}
           {!managementHome && <div className="user-chip"><span className="avatar">{displayName.charAt(0).toUpperCase()}</span><span><strong>{displayName}</strong><small>{text.roles[role] || text.roles.driver}</small></span></div>}
           <AboutSupport language={language} />
+          {managementHome && canAccessModule(role, 'office-documents') &&
+            <button type="button" className="record-icon-button dashboard-documents-trigger" title={text.officeDocuments}
+              aria-label={text.officeDocuments} onClick={() => openModule(moduleDefinitions.find(module => module.id === 'office-documents'))}>
+              <FolderOpen size={18} aria-hidden="true" />
+            </button>}
           <button className="logout-button" onClick={onSignOut} title={text.signOut}><Icon name="logout" size={18} /><span>{text.signOut}</span></button>
         </div>
       </header>
@@ -169,7 +174,7 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
             <nav className="dashboard-menu" aria-labelledby="dashboard-menu-title">
               <h2 id="dashboard-menu-title">{dari ? 'منوی اصلی' : 'Main menu'}</h2>
               <div className="module-grid">
-                {moduleDefinitions.map(module => canAccessModule(role, module.id) &&
+                {moduleDefinitions.map(module => module.id !== 'office-documents' && canAccessModule(role, module.id) &&
                   <button type="button" className="module-card" data-module={module.id} key={module.id} onClick={() => openModule(module)}>
                     <span className="dashboard-icon" aria-hidden="true">
                       {module.art == null ? <module.icon size={28}/> :

@@ -18,8 +18,9 @@ test('branch navigation and direct Branches URL never render branch management c
     const { default: Branches } = await server.ssrLoadModule('/src/pages/BranchesPage.jsx')
     const profile = { id: 'test-user', role: 'branch_manager', branch_id: 'test-branch', account_enabled: true, full_name: 'Branch user' }
     const html = renderToStaticMarkup(React.createElement(Dashboard, { language: 'en', profile, session: { user: {} }, onLanguageChange() {}, onSignOut() {} }))
-    assert.equal((html.match(/class="module-card"/g) || []).length, 6)
-    assert.match(html, /data-module="office-documents"/)
+    assert.equal((html.match(/class="module-card"/g) || []).length, 5)
+    assert.match(html, /class="header-actions"[^>]*>[\s\S]*?dashboard-documents-trigger[^>]*aria-label="Documents"/)
+    assert.doesNotMatch(html, /data-module="office-documents"/)
     assert.match(html, /data-module="company"/)
     assert.doesNotMatch(html, /data-module="expenses"/)
     assert.ok(html.indexOf('data-module="company"') < html.indexOf('data-module="cashbook"'))

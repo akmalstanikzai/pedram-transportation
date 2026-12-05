@@ -12,5 +12,4 @@
 .office-upload input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
 .office-upload:focus-within { outline:2px solid #1c5378; outline-offset:2px; }
 .office-upload:has(input:disabled) { opacity:.5; }
-.dashboard-menu .module-card[data-module="office-documents"] .dashboard-icon { background:#e2edf7; color:#215578; }
 @media (max-width:500px) { .office-documents-grid { grid-template-columns:1fr; } }
