@@ -1,0 +1,16 @@
+.office-documents { max-width:720px; margin-inline:auto; padding:12px; }
+.office-documents header { display:flex; align-items:center; gap:8px; color:#1c5378; }
+.office-documents h1 { margin:6px 0; font-size:1.35rem; font-weight:750; }
+.office-documents > p { font-size:.86rem; }
+.office-documents-grid { list-style:none; margin:12px 0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.office-documents-grid li { display:flex; align-items:center; flex-wrap:wrap; gap:8px; justify-content:space-between; min-width:0; padding:10px; border:1px solid #c6dce9; border-radius:9px; background:#f2f8fc; }
+.office-documents-grid li > div:first-child { flex:1; min-width:80px; }
+.office-filename { display:block; overflow-wrap:anywhere; font-size:.82rem; }
+.office-document-actions { display:flex; align-items:center; gap:5px; }
+.office-document-actions :is(button,label) { min-height:40px; }
+.office-upload { position:relative; display:inline-flex; align-items:center; gap:5px; cursor:pointer; }
+.office-upload input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer; }
+.office-upload:focus-within { outline:2px solid #1c5378; outline-offset:2px; }
+.office-upload:has(input:disabled) { opacity:.5; }
+.dashboard-menu .module-card[data-module="office-documents"] .dashboard-icon { background:#e2edf7; color:#215578; }
+@media (max-width:500px) { .office-documents-grid { grid-template-columns:1fr; } }

@@ -48,6 +48,7 @@ const tables = {
   'employee-files': 'employee_files',
   'branch-manager-files': 'branch_manager_files',
   'customs-agent-files': 'customs_agent_files',
+  'office-documents': 'office_documents',
 } as const
 type Bucket = keyof typeof tables
 const maxSize = 5 * 1024 * 1024
@@ -118,7 +119,14 @@ Deno.serve(async request => {
         const { data: existing, error: lookupError } = await admin().from(table).select('state,r2_copied')
           .eq('storage_path', path).maybeSingle()
         if (lookupError) throw lookupError
-        if (!existing?.r2_copied || existing.state !== 'ready') throw new RequestError('REQUEST_CONFLICT', 409)
+        if (!existing?.r2_copied || existing.state !== 'ready') {
+          if (bucket === 'office-documents') {
+            const deleted = await store.aws.fetch(object, { method: 'DELETE' })
+            if (!deleted.ok) throw new RequestError('DOCUMENT_STORAGE_DELETE', 502)
+            await deleted.body?.cancel()
+          }
+          throw new RequestError('REQUEST_CONFLICT', 409)
+        }
       }
     }
 
@@ -126,6 +134,7 @@ Deno.serve(async request => {
       const { data: president, error: roleError } = await caller.rpc('is_president_user')
       if (roleError || !president) return reply({ error: 'ACCESS_DENIED' }, 403)
       const audit = input.action === 'audit'
+      if (bucket === 'office-documents' && !audit) return reply({ error: 'INVALID_FILE' }, 400)
       const columns = 'storage_path,mime_type,file_size,r2_copied'
       const query = caller.from(table).select(bucket === 'fleet-documents' ? columns + ',storage_provider' : columns)
         .eq('state', 'ready').order('storage_path').limit(1)
@@ -215,10 +224,16 @@ Deno.serve(async request => {
       if (!response.ok) return reply({ error: 'DOCUMENT_STORAGE_READ' }, 502)
       return new Response(response.body, { headers: { ...headers, 'Content-Type': 'application/octet-stream' } })
     }
-    if (input.action === 'delete' && bucket === 'fleet-documents' && row.state === 'deleting') {
+    if (input.action === 'delete' && (bucket === 'fleet-documents' || bucket === 'office-documents') && row.state === 'deleting') {
       // Also clean up an object written immediately before an interrupted completion.
       const response = await store.aws.fetch(target(row.storage_path), { method: 'DELETE' })
       if (!response.ok) return reply({ error: 'DOCUMENT_STORAGE_DELETE' }, 502)
+      await response.body?.cancel()
+      if (bucket === 'office-documents') {
+        const { error: deletionError } = await admin().from(table).delete()
+          .eq('storage_path', row.storage_path).eq('state', 'deleting')
+        if (deletionError) throw deletionError
+      }
       return reply({ deleted: true })
     }
     return reply({ error: 'ACCESS_DENIED' }, 403)

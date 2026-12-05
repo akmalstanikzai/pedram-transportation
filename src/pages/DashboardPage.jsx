@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChevronRight,
   ClipboardList,
+  FolderOpen,
   BookOpen,
   ChartNoAxesCombined,
   ShieldAlert,
@@ -32,6 +33,7 @@ import AvailabilityPage from './AvailabilityPage'
 import EmployeesPage from './EmployeesPage'
 import CustomsPage from './CustomsPage'
 import CompanyPages from './CompanyPages'
+import OfficeDocumentsPage from './OfficeDocumentsPage'
 import OperationsSummary from '../components/OperationsSummary'
 import LoanNotifications from '../components/LoanNotifications'
 import './DashboardPage.css'
@@ -47,10 +49,11 @@ const moduleDefinitions = [
   { id: 'traders', icon: Users, titleKey: 'traders', color: 'cyan', art: 5 },
   { id: 'employees', icon: Users, titleKey: 'employees', color: 'blue', art: 6 },
   { id: 'availability', icon: CalendarDays, titleKey: 'availability', color: 'blue', art: 7 },
+  { id: 'office-documents', icon: FolderOpen, titleKey: 'officeDocuments', color: 'blue' },
 ]
 
-const registryModules = ['vehicles', 'bookings', 'customs', 'cashbook', 'traders', 'employees', 'availability', 'company']
-const compactModuleClasses = { cashbook: 'cashbook-module', vehicles: 'fleet-module', branches: 'branches-module', bookings: 'bookings-module', customs: 'customs-module', traders: 'traders-module', employees: 'employees-module', availability: 'availability-module' }
+const registryModules = ['vehicles', 'bookings', 'customs', 'cashbook', 'traders', 'employees', 'availability', 'company', 'office-documents']
+const compactModuleClasses = { 'office-documents': 'office-documents-module', cashbook: 'cashbook-module', vehicles: 'fleet-module', branches: 'branches-module', bookings: 'bookings-module', customs: 'customs-module', traders: 'traders-module', employees: 'employees-module', availability: 'availability-module' }
 
 function getModuleFromHash() {
   const [raw, query] = window.location.hash.replace('#/', '').split('?')
@@ -143,7 +146,7 @@ export default function DashboardPage({ language, onLanguageChange, session, pro
               <div className={`module-icon ${activeModule.color}`}><ActiveModuleIcon size={38} strokeWidth={1.8} /></div>
               <div><span className="section-label">{text.managementModule}</span><h1>{text[activeModule.titleKey]}</h1><p>{text[activeModule.pageKey]}</p></div>
             </div>}
-            {companyModule ? <CompanyPages key={activeModule.id} language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'customs' ? <CustomsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'availability' ? <AvailabilityPage language={language} onBack={closeModule} /> : activeModule.id === 'employees' ? <EmployeesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'traders' ? <TradersPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'cashbook' ? <CashbookPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'branches' ? <BranchesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'vehicles' ? <VehiclesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'bookings' ? <BookingsPage language={language} profile={profile} onBack={closeModule} attention={activeModule.attention} onClearAttention={clearBookingAttention} /> : <div className="empty-state">
+            {companyModule ? <CompanyPages key={activeModule.id} language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'office-documents' ? <OfficeDocumentsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'customs' ? <CustomsPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'availability' ? <AvailabilityPage language={language} onBack={closeModule} /> : activeModule.id === 'employees' ? <EmployeesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'traders' ? <TradersPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'cashbook' ? <CashbookPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'branches' ? <BranchesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'vehicles' ? <VehiclesPage language={language} profile={profile} onBack={closeModule} /> : activeModule.id === 'bookings' ? <BookingsPage language={language} profile={profile} onBack={closeModule} attention={activeModule.attention} onClearAttention={clearBookingAttention} /> : <div className="empty-state">
               <div className="empty-state-mark"><Icon name="layers" size={27} /></div>
               <h2>{text.readyTitle}</h2>
               <p>{text.readyText}</p>
